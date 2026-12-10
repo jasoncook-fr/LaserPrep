@@ -59,7 +59,7 @@ def load_observations(path):
 def load_speed_profiles(path):
     """Load material/color profile values without assuming their physical units."""
     profiles = []
-    with Path(path).open(newline="", encoding="utf-8-sig") as handle:
+    with _open_csv(path) as handle:
         for row in csv.DictReader(handle):
             row["profile_speed_value"] = _optional_float(row.get("profile_speed_value"))
             profiles.append(row)
