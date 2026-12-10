@@ -78,3 +78,30 @@ def test_profile_speed_unit_is_not_inferred(tmp_path):
         [{"profile_speed_value": "70", "profile_speed_unit": "unknown"}],
     )
     assert load_speed_profiles(path)[0]["profile_speed_unit"] == "unknown"
+
+
+def test_compressed_observation_and_profile_files(tmp_path):
+    import gzip
+
+    observation_path = tmp_path / "observations.csv.gz"
+    fields = [
+        "timing_scope", "duration_s", "test_series", "operation_type",
+        "machine_power_w", "nominal_speed_pct", "fill_area_mm2", "scan_direction",
+    ]
+    with gzip.open(observation_path, "wt", newline="", encoding="utf-8") as handle:
+        writer = csv.DictWriter(handle, fieldnames=fields)
+        writer.writeheader()
+        writer.writerow({
+            "timing_scope": "complete_machine_cycle", "duration_s": "42",
+            "test_series": "filled_engraving_100pct", "operation_type": "filled_engraving",
+            "machine_power_w": "100", "nominal_speed_pct": "100",
+            "fill_area_mm2": "1000", "scan_direction": "normal",
+        })
+    assert load_observations(observation_path)[0]["duration_s"] == 42
+
+    profile_path = tmp_path / "profiles.csv.gz"
+    with gzip.open(profile_path, "wt", newline="", encoding="utf-8") as handle:
+        writer = csv.DictWriter(handle, fieldnames=["profile_speed_value", "profile_speed_unit"])
+        writer.writeheader()
+        writer.writerow({"profile_speed_value": "70", "profile_speed_unit": "unknown"})
+    assert load_speed_profiles(profile_path)[0]["profile_speed_unit"] == "unknown"
