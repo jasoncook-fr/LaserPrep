@@ -1,0 +1,42 @@
+# Machine-cycle calibration dataset (provisional)
+
+This directory contains a normalized transcription of the current, incomplete workbook supplied for the LaserPrep booking-estimator experiment.
+
+## Timing convention
+
+Every `duration_s` in `machine_cycle_observations.csv` is a **complete machine-cycle duration**, including laser processing, head travel, machine movements and other overhead. It is not laser-on time and must not be converted directly into a physical laser speed.
+
+## Files
+
+- `machine_cycle_observations.csv`: the 191 cells that contain numeric measured durations.
+- `missing_conditions.csv`: the 73 planned test conditions whose duration cells are blank or contain spreadsheet calculation errors. They are intentionally separate from measured observations and must not be treated as zero.
+- `material_color_speed_profiles.csv`: 192 material/colour/machine profile values. The workbook does not specify the speed unit; `profile_speed_unit` is `unknown`.
+- `dataset_manifest.json`: workbook SHA-256, import counts, timing scope and provisional status.
+
+## Data handling
+
+- The original workbook is not modified or stored here. Keep it as the source record.
+- `same distance` tests are the primary controlled geometry series: nominal 20,000 mm, with line/spline fractions and two point/segment-count conditions.
+- `bad distance` tests are preserved for provenance but are flagged by their `bad_distance` series name. Their reported distance changes with spline fraction, so default summaries exclude them.
+- Fill tests identify machine, nominal speed and scan direction, but do not state JcT. The normalized observations leave JcT blank.
+- Material/thickness and full profile details are not attached to every controlled test; do not infer them.
+- The profile table's JcT values are copied from its headers (100W ON, 60W OFF); these do not establish the JcT state of the separate fill tests.
+
+## Re-import when the workbook is complete
+
+Install the optional importer dependency and run from the repository root:
+
+```bash
+python -m pip install -r tools/requirements-machine-cycle-import.txt
+python tools/import_machine_cycle_workbook.py /path/to/completed-workbook.xlsx
+```
+
+The importer rewrites the normalized CSVs and manifest from the workbook. Save the completed workbook separately and preserve its original copy. Review the generated manifest and analysis before using the data in any model.
+
+## Analysis
+
+```bash
+python tools/analyze_machine_cycle_calibration.py
+```
+
+This produces descriptive condition summaries and fill-area regressions under `analysis/`. It does not update production runtime coefficients.
