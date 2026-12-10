@@ -15,3 +15,12 @@ explicitly flagged as suspect. The vector rate is an adjustable provisional
 placeholder. The fill component is regression-calibrated but has three points
 per condition. This is a test harness and must not be treated as validated
 whole-job predictions or integrated into production workflow yet.
+
+
+## New provisional complete-machine-cycle recordings
+
+The colleague's workbook is now normalized under `data/machine_cycle_calibration/` and analyzed separately by `tools/analyze_machine_cycle_calibration.py`. These recordings time the **complete machine cycle**, including laser processing, head travel, machine movements and other overhead. They are not laser-on measurements.
+
+The importer preserves the measured cells, records the currently blank conditions separately, and retains the material/colour profile values with unknown speed units. The confounded `bad distance` series are kept for reference but excluded from default summaries. Fill-test JcT is not specified and remains unknown.
+
+This new calibration layer does **not** feed the existing `integrated_time_estimator.py` or `booking_estimator.runtime_model`. In particular, separate full-cycle cut and fill measurements cannot safely be added together because shared overhead may be counted more than once. The data must first be reconciled with production-job validation and the remaining workbook metadata before any coefficients are promoted.
