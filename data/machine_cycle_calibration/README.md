@@ -8,7 +8,7 @@ Every `duration_s` in `machine_cycle_observations.csv.gz` is a **complete machin
 
 ## Files
 
-- `machine_cycle_observations.csv`: the 191 cells that contain numeric measured durations.
+- `machine_cycle_observations.csv.gz`: the 191 cells that contain numeric measured durations.
 - `missing_conditions.csv.gz`: the 73 planned test conditions whose duration cells are blank or contain spreadsheet calculation errors. They are intentionally separate from measured observations and must not be treated as zero.
 - `material_color_speed_profiles.csv.gz`: 192 material/colour/machine profile values. The workbook does not specify the speed unit; `profile_speed_unit` is `unknown`.
 - `dataset_manifest.json`: workbook SHA-256, import counts, timing scope and provisional status.
