@@ -1,0 +1,25 @@
+{
+  "dataset_status": "provisional",
+  "source_workbook": "time(1).xlsx",
+  "source_sha256": "f7a08b4e47f749616b0fac4646812af3c26574d0825b299743a20ec7b35b1c9d",
+  "timing_scope": "complete_machine_cycle",
+  "timing_includes": [
+    "laser_processing",
+    "head_travel",
+    "machine_movements",
+    "other_overhead"
+  ],
+  "planned_condition_rows": 264,
+  "observation_rows": 191,
+  "measured_observations": 191,
+  "missing_observations": 73,
+  "material_color_profile_rows": 192,
+  "notes": [
+    "Blank or formula-error duration cells are stored separately and never converted to zero.",
+    "Same-distance series are the primary controlled geometry data.",
+    "Bad-distance series are retained with quality_flag=confounded_distance.",
+    "Filled engraving JcT is unspecified in the workbook and is left blank.",
+    "Material/color speed profile units are unknown and must be confirmed before use.",
+    "This dataset is not merged into production runtime coefficients."
+  ]
+}
