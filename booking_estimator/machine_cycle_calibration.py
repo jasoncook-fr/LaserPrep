@@ -6,10 +6,17 @@ job-time predictions. All observed durations include the full machine cycle.
 from __future__ import annotations
 
 import csv
+import gzip
 import math
 from collections import defaultdict
 from pathlib import Path
 from statistics import median
+
+
+def _open_csv(path):
+    path = Path(path)
+    opener = gzip.open if path.suffix == ".gz" else open
+    return opener(path, "rt", newline="", encoding="utf-8-sig")
 
 
 def _optional_float(value):
@@ -25,7 +32,7 @@ def _optional_float(value):
 def load_observations(path):
     """Load normalized observations; blank durations remain None, never zero."""
     records = []
-    with Path(path).open(newline="", encoding="utf-8-sig") as handle:
+    with _open_csv(path) as handle:
         reader = csv.DictReader(handle)
         required = {"timing_scope", "duration_s", "test_series", "operation_type"}
         if not required.issubset(set(reader.fieldnames or [])):
