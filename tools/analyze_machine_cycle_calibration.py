@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+import gzip
 from pathlib import Path
 
 from booking_estimator.machine_cycle_calibration import (
@@ -14,6 +15,17 @@ from booking_estimator.machine_cycle_calibration import (
 )
 
 
+def _dataset_path(data_dir, stem):
+    plain = data_dir / f"{stem}.csv"
+    compressed = data_dir / f"{stem}.csv.gz"
+    return plain if plain.exists() else compressed
+
+
+def _open_csv(path):
+    opener = gzip.open if path.suffix == ".gz" else open
+    return opener(path, "rt", newline="", encoding="utf-8-sig")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--data-dir", type=Path, default=Path("data/machine_cycle_calibration"))
@@ -22,11 +34,9 @@ def main():
     output_dir = args.output_dir or args.data_dir / "analysis"
     output_dir.mkdir(parents=True, exist_ok=True)
 
-    observations = load_observations(args.data_dir / "machine_cycle_observations.csv")
-    profiles = load_speed_profiles(args.data_dir / "material_color_speed_profiles.csv")
-    with (args.data_dir / "missing_conditions.csv").open(
-        newline="", encoding="utf-8-sig"
-    ) as handle:
+    observations = load_observations(_dataset_path(args.data_dir, "machine_cycle_observations"))
+    profiles = load_speed_profiles(_dataset_path(args.data_dir, "material_color_speed_profiles"))
+    with _open_csv(_dataset_path(args.data_dir, "missing_conditions")) as handle:
         missing = list(csv.DictReader(handle))
 
     summaries = summarize_observations(observations)
