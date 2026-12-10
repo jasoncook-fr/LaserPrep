@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg"
+     xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"
+     xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"
+     width="20mm" height="20mm" viewBox="0 0 20 20">
+  <sodipodi:namedview id="namedview1" inkscape:zoom="0.35586458"/>
+  <inkscape:page x="0" y="0" width="20" height="20" id="page2"
+      margin="0" bleed="0"/>
+  <path id="cut-path" d="M1 1 L19 1 L19 19 Z"/>
+</svg>
