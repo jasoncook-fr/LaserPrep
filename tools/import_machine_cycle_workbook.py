@@ -22,6 +22,15 @@ MISSING_FIELDS = [field for field in OBS_FIELDS if field != "duration_s"]
 PROFILE_FIELDS = ["material_code", "color", "machine_power_w", "jct", "profile_speed_value",
                   "profile_speed_unit", "source_sheet", "source_cell"]
 
+# Explicit corrections confirmed by the experimenter. The source workbook stays unchanged.
+CORRECTED_DURATION_CELLS = {
+    ("same distance", "N4"): {
+        "source_value": 907.0,
+        "corrected_value": 1625.0,
+        "reason": "User confirmed the recorded duration was 1625 s, not 907 s.",
+    },
+}
+
 
 def number(value):
     if isinstance(value, bool) or value is None:
@@ -34,8 +43,18 @@ def number(value):
 def add_observation(rows, *, sheet, cell, series, operation, machine, jct,
                     speed_pct=None, points=None, segments=None, line=None, spline=None,
                     distance=None, area=None, direction=None, duration=None):
-    quality = "confounded_distance" if series.startswith("bad_distance") else (
-        "jct_unspecified" if operation == "filled_engraving" else "")
+    correction = CORRECTED_DURATION_CELLS.get((sheet, cell))
+    if correction:
+        if duration != correction["source_value"]:
+            raise ValueError(
+                f"Expected {correction['source_value']} s at {sheet}!{cell} before applying "
+                f"user-confirmed correction; found {duration!r}. Review the workbook mapping."
+            )
+        duration = correction["corrected_value"]
+        quality = "user_confirmed_correction"
+    else:
+        quality = "confounded_distance" if series.startswith("bad_distance") else (
+            "jct_unspecified" if operation == "filled_engraving" else "")
     rows.append({
         "source_sheet": sheet, "source_cell": cell, "test_series": series,
         "operation_type": operation, "machine_power_w": machine, "jct": jct,
@@ -120,7 +139,7 @@ def extract(path: Path):
                     "material_code": str(material).strip(), "color": color,
                     "machine_power_w": machine, "jct": jct,
                     "profile_speed_value": number(sp.cell(row, col).value),
-                    "profile_speed_unit": "unknown",
+                    "profile_speed_unit": "percent",
                     "source_sheet": sp.title, "source_cell": sp.cell(row, col).coordinate,
                 })
     return rows, profiles
@@ -156,12 +175,17 @@ def main():
         "measured_observations": len(measured),
         "missing_observations": len(missing),
         "material_color_profile_rows": len(profiles),
+        "user_confirmed_duration_corrections": [
+            {"source_sheet": sheet, "source_cell": cell, **details}
+            for (sheet, cell), details in CORRECTED_DURATION_CELLS.items()
+        ],
         "notes": [
             "Blank or formula-error duration cells are exported to missing_conditions.csv, not converted to zero.",
             "Same-distance series are the primary controlled geometry data.",
             "Bad-distance series are retained with quality_flag=confounded_distance.",
             "Filled engraving JcT is unspecified in the workbook and is left blank.",
-            "Material/color speed profile units are unknown and must be confirmed before use.",
+            "Material/color speed profile values are percentages, as confirmed by the experimenter.",
+            "The same distance sheet cell N4 is corrected from 907 s to 1625 s by explicit user confirmation; the source workbook is left unchanged.",
             "This dataset is not yet merged into production runtime coefficients.",
         ],
     }
