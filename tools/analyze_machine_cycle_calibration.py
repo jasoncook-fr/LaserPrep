@@ -1,0 +1,84 @@
+#!/usr/bin/env python3
+"""Generate descriptive reports for the provisional machine-cycle dataset."""
+from __future__ import annotations
+
+import argparse
+import csv
+from pathlib import Path
+
+from booking_estimator.machine_cycle_calibration import (
+    fit_fill_cycle_models,
+    load_observations,
+    load_speed_profiles,
+    summarize_observations,
+)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--data-dir", type=Path, default=Path("data/machine_cycle_calibration"))
+    parser.add_argument("--output-dir", type=Path, default=None)
+    args = parser.parse_args()
+    output_dir = args.output_dir or args.data_dir / "analysis"
+    output_dir.mkdir(parents=True, exist_ok=True)
+
+    observations = load_observations(args.data_dir / "machine_cycle_observations.csv")
+    profiles = load_speed_profiles(args.data_dir / "material_color_speed_profiles.csv")
+    with (args.data_dir / "missing_conditions.csv").open(
+        newline="", encoding="utf-8-sig"
+    ) as handle:
+        missing = list(csv.DictReader(handle))
+
+    summaries = summarize_observations(observations)
+    if summaries:
+        with (output_dir / "condition_summary.csv").open(
+            "w", newline="", encoding="utf-8"
+        ) as handle:
+            writer = csv.DictWriter(handle, fieldnames=list(summaries[0]))
+            writer.writeheader()
+            writer.writerows(summaries)
+
+    fits = fit_fill_cycle_models(observations)
+    lines = [
+        "# Machine-cycle calibration analysis (provisional)", "",
+        "All durations in this dataset are **complete machine-cycle times**. They include laser processing, head travel, machine movements and other overhead. They are not laser-on times.", "",
+        "## Dataset inventory", "",
+        f"- Measured machine-cycle observations: **{len(observations)}**",
+        f"- Unfilled test conditions: **{len(missing)}** (kept separate; never treated as zero)",
+        f"- Material/colour profile entries: **{len(profiles)}**", "",
+        "## Filled engraving: descriptive cycle-time fits", "",
+        "OLS: complete-cycle seconds = slope × fill area (mm²) + intercept. These fits are descriptive only; three areas per condition do not establish robust extrapolation.", "",
+        "| Machine | Speed | Scan direction | s/mm² | Intercept (s) | R² | n |",
+        "|---:|---:|---|---:|---:|---:|---:|",
+    ]
+    for fit in fits:
+        r2 = "n/a" if fit["r_squared"] is None else f'{fit["r_squared"]:.5f}'
+        lines.append(
+            f'| {fit["machine_power_w"]:.0f}W | {fit["nominal_speed_pct"]:.0f}% | '
+            f'{fit["scan_direction"]} | {fit["slope_s_per_mm2"]:.6f} | '
+            f'{fit["intercept_s"]:.2f} | {r2} | {fit["n"]} |'
+        )
+    lines += [
+        "", "## Interpretation limits", "",
+        "- The fit slopes are effective complete-cycle area coefficients, not laser engraving speeds.",
+        "- Intercepts are fitted cycle-time offsets; they are not independently measured overhead values.",
+        "- The bad-distance series is retained with a bad_distance prefix but excluded from default summaries because reported distance changes with spline fraction.",
+        "- The material/colour table records profile speed values, but the workbook does not specify their units. They must not be interpreted as mm/s until confirmed.",
+        "- The workbook does not identify a material/thickness for each controlled test, nor does the fill section specify JcT. These remain unknown.",
+        "- These component tests are separate complete cycles. Their times must not simply be summed to estimate a combined job, because cycle overhead may be counted multiple times and interactions are not characterized.",
+        "- No coefficients are written into the production estimator. This is a calibration and analysis layer only.", "",
+        "## Next data-quality checks", "",
+        "1. Confirm the units used in the material/colour speed profile table.",
+        "2. Confirm material/thickness and profile details for the controlled tests.",
+        "3. Add repeat runs for selected conditions to quantify measurement variability.",
+        "4. Check the 800-point versus 1,600-point same-distance measurements, especially the 100% speed series.",
+        "5. Re-import the completed workbook when the remaining cells are filled; do not overwrite the original source workbook.", "",
+    ]
+    report_path = output_dir / "analysis_report.md"
+    report_path.write_text("\n".join(lines), encoding="utf-8")
+    print(f"Report: {report_path}")
+    print(f"Condition summary: {output_dir / 'condition_summary.csv'}")
+
+
+if __name__ == "__main__":
+    main()
