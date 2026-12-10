@@ -10,13 +10,14 @@ Every `duration_s` in `machine_cycle_observations.csv.gz` is a **complete machin
 
 - `machine_cycle_observations.csv.gz`: the 191 cells that contain numeric measured durations.
 - `missing_conditions.csv.gz`: the 73 planned test conditions whose duration cells are blank or contain spreadsheet calculation errors. They are intentionally separate from measured observations and must not be treated as zero.
-- `material_color_speed_profiles.csv.gz`: 192 material/colour/machine profile values. The workbook does not specify the speed unit; `profile_speed_unit` is `unknown`.
+- `material_color_speed_profiles.csv.gz`: 192 material/colour/machine profile values. The experimenter confirmed these values are percentages; `profile_speed_unit` is `percent`.
 - `dataset_manifest.json`: workbook SHA-256, import counts, timing scope and provisional status.
 
 ## Data handling
 
 - The committed CSV snapshots are gzip-compressed; use `zcat file.csv.gz` to inspect them or `gzip -dk file.csv.gz` to unpack a local copy. The importer writes ordinary CSV files when regenerating from a workbook.
 - The original workbook is not modified or stored here. Keep it as the source record.
+- The importer applies one explicit, user-confirmed correction: `same distance` cell `N4` is normalized as **1625 s**, replacing the erroneous **907 s** in the workbook. The observation is marked `user_confirmed_correction`; the source workbook itself is left untouched.
 - `same distance` tests are the primary controlled geometry series: nominal 20,000 mm, with line/spline fractions and two point/segment-count conditions.
 - `bad distance` tests are preserved for provenance but are flagged by their `bad_distance` series name. Their reported distance changes with spline fraction, so default summaries exclude them.
 - Fill tests identify machine, nominal speed and scan direction, but do not state JcT. The normalized observations leave JcT blank.
