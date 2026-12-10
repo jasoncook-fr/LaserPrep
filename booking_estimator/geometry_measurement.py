@@ -16,6 +16,14 @@ SUPPORTED = {"rect", "circle", "ellipse", "line", "polyline", "polygon", "path"}
 CONTAINER = {"svg", "g", "defs", "symbol", "clipPath", "mask", "metadata", "title", "desc"}
 NON_DRAWING = {"style", "script", "linearGradient", "radialGradient", "stop", "pattern", "marker", "filter", "feGaussianBlur", "feColorMatrix", "feBlend", "feOffset", "feFlood", "feComposite", "feMerge", "feMergeNode", "animate", "animateTransform", "animateMotion", "set"}
 
+# Inkscape/Sodipodi editor metadata is not drawing geometry. Match both the
+# namespace URI and local name so unrelated elements with the same local name
+# remain visible to the coverage scanner.
+EDITOR_METADATA = {
+    ("http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd", "namedview"),
+    ("http://www.inkscape.org/namespaces/inkscape", "page"),
+}
+
 
 
 
@@ -104,6 +112,13 @@ def _local(tag: str) -> str:
     return tag.rsplit("}", 1)[-1]
 
 
+def _namespace(tag: str) -> str | None:
+    """Return an XML element namespace URI, if one is present."""
+    if tag.startswith("{") and "}" in tag:
+        return tag[1:].split("}", 1)[0]
+    return None
+
+
 def _style(node: ET.Element, inherited: dict[str, str]) -> dict[str, str]:
     style = dict(inherited)
     for key in ("display", "visibility"):
@@ -140,7 +155,10 @@ def analyze_svg_geometry(svg_source: str, tolerance_mm: float = 1e-5) -> dict:
     def scan(node, inherited, in_defs=False):
         if not isinstance(node.tag, str):
             return
-        tag=_local(node.tag); st=_style(node,inherited)
+        tag=_local(node.tag)
+        if (_namespace(node.tag), tag) in EDITOR_METADATA:
+            return
+        st=_style(node,inherited)
         hidden=(st.get("display", "").strip().lower()=="none" or
                 st.get("visibility", "").strip().lower() in {"hidden", "collapse"})
         in_defs = in_defs or tag in {"defs", "symbol", "clipPath", "mask"}
