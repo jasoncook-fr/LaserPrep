@@ -57,14 +57,32 @@ def main():
             writer.writerows(summaries)
 
     fits = fit_fill_cycle_models(observations)
+    corrections = [
+        row for row in observations
+        if row.get("quality_flag") == "user_confirmed_correction"
+    ]
+    profile_units = sorted({
+        str(row.get("profile_speed_unit", "")).strip()
+        for row in profiles if row.get("profile_speed_unit")
+    })
     lines = [
         "# Machine-cycle calibration analysis (provisional)", "",
         "All durations in this dataset are **complete machine-cycle times**. They include laser processing, head travel, machine movements and other overhead. They are not laser-on times.", "",
         "## Dataset inventory", "",
         f"- Measured machine-cycle observations: **{len(observations)}**",
         f"- Unfilled test conditions: **{len(missing)}** (kept separate; never treated as zero)",
-        f"- Material/colour profile entries: **{len(profiles)}**", "",
-        "## Filled engraving: descriptive cycle-time fits", "",
+        f"- Material/colour profile entries: **{len(profiles)}**",
+        f"- Material/colour profile speed units: **{', '.join(profile_units) if profile_units else 'not specified'}**",
+    ]
+    if corrections:
+        lines += ["", "## User-confirmed data corrections", ""]
+        for row in corrections:
+            lines.append(
+                f"- {row.get('source_sheet')}!{row.get('source_cell')}: "
+                f"**{row.get('duration_s'):.0f} s** (corrected from the source workbook's erroneous entry)."
+            )
+    lines += [
+        "", "## Filled engraving: descriptive cycle-time fits", "",
         "OLS: complete-cycle seconds = slope × fill area (mm²) + intercept. These fits are descriptive only; three areas per condition do not establish robust extrapolation.", "",
         "| Machine | Speed | Scan direction | s/mm² | Intercept (s) | R² | n |",
         "|---:|---:|---|---:|---:|---:|---:|",
@@ -81,16 +99,15 @@ def main():
         "- The fit slopes are effective complete-cycle area coefficients, not laser engraving speeds.",
         "- Intercepts are fitted cycle-time offsets; they are not independently measured overhead values.",
         "- The bad-distance series is retained with a bad_distance prefix but excluded from default summaries because reported distance changes with spline fraction.",
-        "- The material/colour table records profile speed values, but the workbook does not specify their units. They must not be interpreted as mm/s until confirmed.",
+        "- Material/colour profile speed values are percentages, as confirmed by the experimenter; they are not physical speeds in mm/s.",
         "- The workbook does not identify a material/thickness for each controlled test, nor does the fill section specify JcT. These remain unknown.",
         "- These component tests are separate complete cycles. Their times must not simply be summed to estimate a combined job, because cycle overhead may be counted multiple times and interactions are not characterized.",
         "- No coefficients are written into the production estimator. This is a calibration and analysis layer only.", "",
         "## Next data-quality checks", "",
-        "1. Confirm the units used in the material/colour speed profile table.",
-        "2. Confirm material/thickness and profile details for the controlled tests.",
-        "3. Add repeat runs for selected conditions to quantify measurement variability.",
-        "4. Check the 800-point versus 1,600-point same-distance measurements, especially the 100% speed series.",
-        "5. Re-import the completed workbook when the remaining cells are filled; do not overwrite the original source workbook.", "",
+        "1. Confirm material/thickness and full profile details for the controlled tests.",
+        "2. Add repeat runs for selected conditions to quantify measurement variability, prioritizing the 100W / 100% / JcT ON / 1,600-point pure-line condition (1625 s).",
+        "3. Investigate point-count effects only after repeating the matched 800-point and 1,600-point conditions.",
+        "4. Re-import the workbook when remaining conditions are filled; preserve the original source workbook.", "",
     ]
     report_path = output_dir / "analysis_report.md"
     report_path.write_text("\n".join(lines), encoding="utf-8")
