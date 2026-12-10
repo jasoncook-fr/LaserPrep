@@ -130,3 +130,12 @@ result = estimate_runtime(features, config, material="plywood", thickness_mm=3)
 ```
 
 These additions are experimental feature/calibration scaffolding. The baseline prediction is not trained, machine settings are not verified, and the spatial grid is coarse. Actual calibration records and independent validation are required before runtime predictions are used for bookings or machine planning.
+
+
+## Provisional complete-machine-cycle calibration data
+
+The `machine_cycle_calibration` module reads the normalized controlled-test dataset in `data/machine_cycle_calibration/`. Its observations are full machine-cycle durations (laser processing, head travel, machine movements and overhead), not laser-on times. It provides condition summaries and descriptive fill-area fits only. The confounded `bad_distance` series are excluded from default summaries; incomplete conditions remain separate from measured observations. Material/colour profile speed units are intentionally left unknown.
+
+This calibration layer is not connected to `runtime_model.estimate_runtime()` and does not change any production estimator coefficients. The component tests are separate complete cycles, so their times must not be added together as though they were independent laser-on components: that could count shared overhead multiple times. Promotion to a whole-job model requires additional experiment design, metadata confirmation, repeats and validation against production jobs.
+
+To regenerate the normalized data from a later workbook, see `data/machine_cycle_calibration/README.md`.
