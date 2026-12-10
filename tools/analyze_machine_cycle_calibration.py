@@ -5,7 +5,15 @@ from __future__ import annotations
 import argparse
 import csv
 import gzip
+import sys
 from pathlib import Path
+
+# When invoked as `python tools/analyze_machine_cycle_calibration.py`,
+# Python places tools/ (rather than the repository root) on sys.path.
+# Add the project root so the sibling booking_estimator package is importable.
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
+if str(PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(PROJECT_ROOT))
 
 from booking_estimator.machine_cycle_calibration import (
     fit_fill_cycle_models,
