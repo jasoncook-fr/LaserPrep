@@ -1,4 +1,5 @@
 import math
+from pathlib import Path
 from booking_estimator.primitive_to_segments import primitive_to_segments
 from booking_estimator.geometry_measurement import analyze_svg_geometry
 from booking_estimator.lengths import segment_length
@@ -160,3 +161,32 @@ def test_bounds_include_curve_control_points_conservatively():
     e=analyze_svg_geometry(svg)["elements"][0]
     assert e["min_x_mm"] == 0 and e["max_x_mm"] == 10
     assert e["min_y_mm"] == 0 and e["max_y_mm"] == 10
+
+
+
+def test_sodipodi_namedview_metadata_fixture_is_ignored():
+    fixture = Path(__file__).parent / "fixtures" / "sodipodi_namedview.svg"
+    result = analyze_svg_geometry(fixture.read_text(encoding="utf-8"))
+    assert result["coverage_status"] == "complete"
+    assert result["warnings"] == []
+    assert result["measured_element_count"] == 1
+
+
+def test_inkscape_page_metadata_fixture_is_ignored():
+    fixture = Path(__file__).parent / "fixtures" / "inkscape_page_metadata.svg"
+    result = analyze_svg_geometry(fixture.read_text(encoding="utf-8"))
+    assert result["coverage_status"] == "complete"
+    assert result["warnings"] == []
+    assert result["measured_element_count"] == 1
+
+
+def test_editor_metadata_names_are_only_ignored_in_their_known_namespaces():
+    svg = """<svg xmlns="http://www.w3.org/2000/svg"
+        xmlns:other="urn:unrecognized" width="10mm" height="10mm"
+        viewBox="0 0 10 10">
+        <other:namedview id="not-sodipodi-metadata"/>
+        <rect width="2" height="2"/>
+    </svg>"""
+    result = analyze_svg_geometry(svg)
+    assert result["coverage_status"] == "partial"
+    assert any(w["source_id"] == "not-sodipodi-metadata" for w in result["warnings"])
