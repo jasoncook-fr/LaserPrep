@@ -31,8 +31,8 @@ def _row(length, duration, *, repeat=1, composition=(1.0, 0.0), points=800):
 def test_affine_fit_recovers_fixed_component_and_rate():
     fit = MODEL.fit_affine([5000.0, 10000.0, 20000.0],
                            [220.0, 320.0, 520.0])
-    assert fit["intercept_s"] == 120.0
-    assert fit["slope_s_per_mm"] == 0.02
+    assert abs(fit["intercept_s"] - 120.0) < 1e-9
+    assert abs(fit["slope_s_per_mm"] - 0.02) < 1e-12
 
 
 def test_proportional_fit_is_constrained_to_origin():
