@@ -11,7 +11,7 @@ def _row(length, duration, *, repeat=1, composition=(1.0, 0.0), points=800):
     return {
         "observation_id": f"obs-{length}-{repeat}",
         "machine_power_w": 100.0,
-        "jct": "OFF",
+        "opt_condition": "ON",
         "nominal_speed_pct": 100.0,
         "timing_scope": "complete_machine_cycle",
         "duration_s": duration,
@@ -71,10 +71,10 @@ def test_different_point_counts_are_not_pooled():
 def test_loader_rejects_non_complete_cycle_timing(tmp_path):
     path = tmp_path / "observations.csv"
     path.write_text(
-        "observation_id,machine_power_w,jct,nominal_speed_pct,timing_scope,duration_s,"
+        "observation_id,machine_power_w,opt_condition,nominal_speed_pct,timing_scope,duration_s,"
         "target_path_length_mm,measured_path_length_mm,line_fraction,spline_fraction,"
         "point_count,segment_count,geometry_id,repeat_index\n"
-        "x,100,OFF,100,laser_on_only,100,5000,5000,1,0,800,400,g1,1\n",
+        "x,100,ON,100,laser_on_only,100,5000,5000,1,0,800,400,g1,1\n",
         encoding="utf-8",
     )
     try:
@@ -88,10 +88,10 @@ def test_loader_rejects_non_complete_cycle_timing(tmp_path):
 def test_loader_retains_missing_duration_as_unmeasured(tmp_path):
     path = tmp_path / "observations.csv"
     path.write_text(
-        "observation_id,machine_power_w,jct,nominal_speed_pct,timing_scope,duration_s,"
+        "observation_id,machine_power_w,opt_condition,nominal_speed_pct,timing_scope,duration_s,"
         "target_path_length_mm,measured_path_length_mm,line_fraction,spline_fraction,"
         "point_count,segment_count,geometry_id,repeat_index,quality_flag,notes\n"
-        "x,100,OFF,100,complete_machine_cycle,,5000,5000,1,0,800,400,g1,1,interrupted,Run stopped\n",
+        "x,100,ON,100,complete_machine_cycle,,5000,5000,1,0,800,400,g1,1,interrupted,Run stopped\n",
         encoding="utf-8",
     )
     rows = MODEL.load_and_validate(path)
