@@ -102,8 +102,9 @@ def load_and_validate(path):
                     errors.append(f"line {line}: line_fraction + spline_fraction must equal 1 (±0.02)")
             if not (row.get("geometry_id") or "").strip():
                 errors.append(f"line {line}: geometry_id is required")
-            if row.get("duration_s") is not None:
-                records.append(row)
+            # Keep incomplete/interrupted runs in the source records. A blank
+            # duration is missing data, never a zero-second observation.
+            records.append(row)
     if errors:
         raise ValueError("Observation validation failed:\n- " + "\n- ".join(errors))
     return records
@@ -144,6 +145,8 @@ def _metrics(errors):
 def analyze(records):
     groups = defaultdict(list)
     for row in records:
+        if row.get("duration_s") is None:
+            continue
         # Fractions originate in CSV floating-point values; normalize tiny
         # serialization differences so equivalent compositions stay together.
         key_values = []
@@ -282,12 +285,13 @@ def main():
         records = load_and_validate(args.input)
     except ValueError as exc:
         raise SystemExit(str(exc)) from exc
+    measured_records = [row for row in records if row.get("duration_s") is not None]
     condition_rows, model_rows, prediction_rows = analyze(records)
     _write_csv(args.output_dir / "condition_summary.csv", condition_rows)
     _write_csv(args.output_dir / "model_comparison.csv", model_rows)
     _write_csv(args.output_dir / "held_out_length_predictions.csv", prediction_rows)
     write_report(args.output_dir / "validation_report.md", records, condition_rows, model_rows)
-    print(f"Valid measured runs: {len(records)}")
+    print(f"Valid measured runs: {len(measured_records)}")\n    print(f"Retained incomplete/unmeasured rows: {len(records) - len(measured_records)}")
     print(f"Matched condition groups: {len(condition_rows)}")
     print(f"Outputs: {args.output_dir}")
 
