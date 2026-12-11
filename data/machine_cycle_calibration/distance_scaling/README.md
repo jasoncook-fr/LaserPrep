@@ -61,8 +61,10 @@ python tools/generate_distance_scaling_geometries.py --repeats 2
 The default is `100W_OPT_ON`. To generate one of the other supported conditions, select the machine power and combined OPT state explicitly. For example:
 
 ```bash
-python tools/generate_distance_scaling_geometries.py --machine-power 60 --opt OFF
+python tools/generate_distance_scaling_geometries.py --machine-power 60 --opt OFF --output-dir data/machine_cycle_calibration/distance_scaling/geometries/60W_OPT_OFF
 ```
+
+Use a separate output directory for each machine condition so that one condition's SVGs and manifest do not overwrite another's. The default output directory is for the default `100W_OPT_ON` run.
 
 Valid pairs are only `60W_OPT_ON`, `60W_OPT_OFF`, `100W_OPT_ON` and `100W_OPT_OFF`. The generator rejects other machine powers or OPT states.
 
