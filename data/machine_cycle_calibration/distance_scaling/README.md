@@ -58,7 +58,13 @@ The default command writes nine SVGs and `geometry_manifest.csv` under `geometri
 python tools/generate_distance_scaling_geometries.py --repeats 2
 ```
 
-The manifest contains the geometry length, measured line/spline fractions, calibration point/segment labels, geometry ID, SHA-256, source filename, and a reproducible randomized run order. To add its 27 run rows to the observations file, run this once from the repository root:\n\n```bash\ntail -n +2 data/machine_cycle_calibration/distance_scaling/geometries/geometry_manifest.csv >> data/machine_cycle_calibration/distance_scaling/observations.csv\n```\n\nDo not append it a second time, or duplicate observation IDs will result. Fill in `test_date` and `duration_s` as runs are completed. Keep the same SVG file for all repeats of a geometry.
+The manifest contains the geometry length, measured line/spline fractions, calibration point/segment labels, geometry ID, SHA-256, source filename, and a reproducible randomized run order. To add its 27 run rows to the observations file, run this once from the repository root:
+
+```bash
+tail -n +2 data/machine_cycle_calibration/distance_scaling/geometries/geometry_manifest.csv >> data/machine_cycle_calibration/distance_scaling/observations.csv
+```
+
+Do not append it a second time, or duplicate observation IDs will result. Fill in `test_date` and `duration_s` as runs are completed. Keep the same SVG file for all repeats of a geometry.
 
 The generated SVGs use a physical page size of 1000 × 600 mm and a point-based viewBox because LaserPrep's SVG geometry importer converts SVG user units from points to millimetres. Each file contains one continuous blue cut path. Check one file in Inkscape and in the machine software before running the full series.
 
