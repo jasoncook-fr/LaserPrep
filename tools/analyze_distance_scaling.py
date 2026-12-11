@@ -17,7 +17,7 @@ ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_INPUT = ROOT / "data/machine_cycle_calibration/distance_scaling/observations.csv"
 DEFAULT_OUTPUT = ROOT / "data/machine_cycle_calibration/distance_scaling/analysis"
 REQUIRED = {
-    "observation_id", "machine_power_w", "jct", "nominal_speed_pct",
+    "observation_id", "machine_power_w", "opt_condition", "nominal_speed_pct",
     "timing_scope", "duration_s", "target_path_length_mm",
     "measured_path_length_mm", "line_fraction", "spline_fraction",
     "point_count", "segment_count", "geometry_id", "repeat_index",
@@ -29,7 +29,7 @@ NUMERIC = (
     "thickness_mm",
 )
 GROUP_FIELDS = (
-    "machine_power_w", "jct", "nominal_speed_pct", "line_fraction",
+    "machine_power_w", "opt_condition", "nominal_speed_pct", "line_fraction",
     "spline_fraction", "point_count", "segment_count", "material",
     "thickness_mm",
 )
@@ -74,9 +74,16 @@ def load_and_validate(path):
             row["observation_id"] = observation_id
             if row.get("timing_scope") != "complete_machine_cycle":
                 errors.append(f"line {line}: timing_scope must be 'complete_machine_cycle'")
-            row["jct"] = (row.get("jct") or "").strip().upper()
-            if row["jct"] not in {"ON", "OFF"}:
-                errors.append(f"line {line}: jct must be ON or OFF")
+            row["opt_condition"] = (row.get("opt_condition") or "").strip().upper()
+            if row["opt_condition"] not in {"ON", "OFF"}:
+                errors.append(f"line {line}: opt_condition must be ON or OFF")
+            power = _number(row.get("machine_power_w"), "machine_power_w", line, errors, required=True)
+            if power is not None and power not in {60.0, 100.0}:
+                errors.append(f"line {line}: machine_power_w must be 60 or 100")
+            if power is not None and row["opt_condition"] in {"ON", "OFF"}:
+                condition = f"{int(power)}W_OPT_{row['opt_condition']}"
+                if condition not in {"60W_OPT_ON", "60W_OPT_OFF", "100W_OPT_ON", "100W_OPT_OFF"}:
+                    errors.append(f"line {line}: unsupported machine condition {condition}")
             for field in NUMERIC:
                 row[field] = _number(
                     row.get(field), field, line, errors,
@@ -238,7 +245,7 @@ def write_report(path, records, condition_rows, model_rows):
         "- Response: complete machine-cycle duration, including laser processing, head travel, machine movements and overhead.",
         "- Predictor: measured vector path length from the final geometry.",
         "- Models: proportional (through origin) and affine (fitted intercept plus linear length term).",
-        "- Validation: leave one entire measured path-length level out; repeated runs at a level are averaged before fitting.",
+        "- Supported machine conditions: 60W_OPT_ON, 60W_OPT_OFF, 100W_OPT_ON, 100W_OPT_OFF (OPT_ON means Vector Optimization and JcT are both ON; OPT_OFF means both are OFF).",\n        "- Validation: leave one entire measured path-length level out; repeated runs at a level are averaged before fitting.",
         "",
         "The affine intercept is a fitted aggregate component, not a separately measured overhead. Neither model represents physical laser-on speed.",
         "",
@@ -263,7 +270,7 @@ def write_report(path, records, condition_rows, model_rows):
         lines += ["", "No measured observations are present yet. Add runs to observations.csv using the template."]
     lines += [
         "", "## Interpretation", "",
-        "- Compare models only within the same recorded machine, JcT, speed, composition, point/segment count, material and thickness.",
+        "- Compare models only within the same recorded machine power, OPT condition, speed, composition, point/segment count, material and thickness.",
         "- A group with fewer than three distinct measured lengths cannot receive leave-one-length-level-out scores.",
         "- Three length levels support only a first comparison of these two simple models; no nonlinear model is fitted.",
         "- Results apply only to the tested conditions and length range. Do not extrapolate to untested settings or geometry complexity.",
