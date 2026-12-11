@@ -13,7 +13,7 @@ The existing controlled cutting series holds nominal path length at 20,000 mm. I
 - `observations_template.csv`: one row per timed run. Duplicate the template row for each repetition; assign a unique `observation_id`.
 - `observations.csv`: the destination for new measurements. It is intentionally not pre-populated with invented or zero-valued observations.
 - `experiment_plan.md`: proposed first test matrix and workshop protocol.
-- `../../tools/analyze_distance_scaling.py`: validates observations and, when enough data exists, compares proportional and affine complete-cycle models.
+- `../../../tools/analyze_distance_scaling.py`: validates observations and, when enough data exists, compares proportional and affine complete-cycle models.
 
 Blank optional values mean unknown/not recorded. They are never interpreted as zero.
 
