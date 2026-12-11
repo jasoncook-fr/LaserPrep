@@ -109,10 +109,10 @@ def test_loader_accepts_only_the_four_supported_machine_conditions(tmp_path):
     header = (
         "observation_id,machine_power_w,opt_condition,nominal_speed_pct,timing_scope,duration_s,"
         "target_path_length_mm,measured_path_length_mm,line_fraction,spline_fraction,"
-        "point_count,segment_count,geometry_id,repeat_index\\n"
+        "point_count,segment_count,geometry_id,repeat_index\n"
     )
     for power, opt in ((60, "ON"), (60, "OFF"), (100, "ON"), (100, "OFF")):
-        row = f"x{power}{opt},{power},{opt},100,complete_machine_cycle,,5000,5000,1,0,800,400,g1,1\\n"
+        row = f"x{power}{opt},{power},{opt},100,complete_machine_cycle,,5000,5000,1,0,800,400,g1,1\n"
         path.write_text(header + row, encoding="utf-8")
         records = MODEL.load_and_validate(path)
         assert len(records) == 1
@@ -120,7 +120,7 @@ def test_loader_accepts_only_the_four_supported_machine_conditions(tmp_path):
         assert records[0]["opt_condition"] == opt
 
     path.write_text(
-        header + "bad,80,ON,100,complete_machine_cycle,,5000,5000,1,0,800,400,g1,1\\n",
+        header + "bad,80,ON,100,complete_machine_cycle,,5000,5000,1,0,800,400,g1,1\n",
         encoding="utf-8",
     )
     try:
