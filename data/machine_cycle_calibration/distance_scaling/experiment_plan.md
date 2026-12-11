@@ -18,10 +18,12 @@ This is nine distinct geometry conditions. Aim for three timed repetitions per c
 
 The first pass is locked to:
 
-- Machine power: **100W**.
-- JcT: **ON**.
+- Machine condition: **100W_OPT_ON**.
+- OPT_ON means **Vector Optimization ON and JcT ON**.
 - Nominal speed: **100%**.
 - Laser layer: **blue cut**.
+
+The only supported machine conditions are **60W_OPT_ON**, **60W_OPT_OFF**, **100W_OPT_ON**, and **100W_OPT_OFF**. OPT_OFF means Vector Optimization OFF and JcT OFF. No independent Vector Optimization/JcT combinations exist; do not record or model them separately.
 - Calibration complexity: **800-point / 400-segment** label.
 - Material and thickness: record the actual values if the test uses a material.
 - Keep all other machine/software settings unchanged and record any unavoidable changes.
