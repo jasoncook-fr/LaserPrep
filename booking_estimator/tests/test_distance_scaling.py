@@ -101,3 +101,31 @@ def test_loader_retains_missing_duration_as_unmeasured(tmp_path):
     assert conditions == []
     assert models == []
     assert predictions == []
+
+
+
+def test_loader_accepts_only_the_four_supported_machine_conditions(tmp_path):
+    path = tmp_path / "conditions.csv"
+    header = (
+        "observation_id,machine_power_w,opt_condition,nominal_speed_pct,timing_scope,duration_s,"
+        "target_path_length_mm,measured_path_length_mm,line_fraction,spline_fraction,"
+        "point_count,segment_count,geometry_id,repeat_index\\n"
+    )
+    for power, opt in ((60, "ON"), (60, "OFF"), (100, "ON"), (100, "OFF")):
+        row = f"x{power}{opt},{power},{opt},100,complete_machine_cycle,,5000,5000,1,0,800,400,g1,1\\n"
+        path.write_text(header + row, encoding="utf-8")
+        records = MODEL.load_and_validate(path)
+        assert len(records) == 1
+        assert records[0]["machine_power_w"] == float(power)
+        assert records[0]["opt_condition"] == opt
+
+    path.write_text(
+        header + "bad,80,ON,100,complete_machine_cycle,,5000,5000,1,0,800,400,g1,1\\n",
+        encoding="utf-8",
+    )
+    try:
+        MODEL.load_and_validate(path)
+    except ValueError as exc:
+        assert "machine_power_w must be 60 or 100" in str(exc)
+    else:
+        raise AssertionError("Expected unsupported machine power to be rejected")
