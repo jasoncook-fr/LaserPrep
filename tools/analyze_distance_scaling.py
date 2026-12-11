@@ -291,7 +291,8 @@ def main():
     _write_csv(args.output_dir / "model_comparison.csv", model_rows)
     _write_csv(args.output_dir / "held_out_length_predictions.csv", prediction_rows)
     write_report(args.output_dir / "validation_report.md", records, condition_rows, model_rows)
-    print(f"Valid measured runs: {len(measured_records)}")\n    print(f"Retained incomplete/unmeasured rows: {len(records) - len(measured_records)}")
+    print(f"Valid measured runs: {len(measured_records)}")
+    print(f"Retained incomplete/unmeasured rows: {len(records) - len(measured_records)}")
     print(f"Matched condition groups: {len(condition_rows)}")
     print(f"Outputs: {args.output_dir}")
 
