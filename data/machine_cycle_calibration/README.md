@@ -42,3 +42,27 @@ python tools/analyze_machine_cycle_calibration.py
 ```
 
 This produces descriptive condition summaries and fill-area regressions under `analysis/`. It does not update production runtime coefficients.
+
+
+### Cutting-rate model comparison
+
+Run the separate cutting-rate diagnostic:
+
+~~~bash
+python tools/analyze_cutting_rate_models.py
+~~~
+
+By default this analyses the 100% speed same-distance tests. To include all recorded speed conditions:
+
+~~~bash
+python tools/analyze_cutting_rate_models.py --speed all
+~~~
+
+Outputs are written to data/machine_cycle_calibration/cutting_rate_analysis/:
+- condition-level complete-cycle summaries;
+- descriptive duration-versus-spline-fraction fits, both including and excluding the user-confirmed 1,625 s observation;
+- matched 800-point versus 1,600-point comparisons;
+- a comparison reproducing the legacy bad-distance rate calculation against same-distance effective complete-cycle ratios;
+- a Markdown interpretation report and metrics JSON.
+
+The fitted composition curves are descriptive complete-cycle models at fixed nominal distance. Their intercepts are not independently measured overhead, and their slopes are not independent physical line/spline cutting speeds. This analysis does not modify the estimator.
