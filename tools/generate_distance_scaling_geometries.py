@@ -251,7 +251,11 @@ def measure_segments(segments):
 
 
 def _fmt_point(point):
-    return f"{point[0]:.6f},{point[1]:.6f}"
+    # LaserPrep's SVG geometry importer treats SVG user units as PDF points
+    # and converts them to mm. Keep physical SVG dimensions in mm while
+    # expressing viewBox coordinates and stroke width in points.
+    factor = 72.0 / 25.4
+    return f"{point[0] * factor:.6f},{point[1] * factor:.6f}"
 
 
 def write_svg(segments, path: Path, title: str):
@@ -260,7 +264,7 @@ def write_svg(segments, path: Path, title: str):
         {
             "width": f"{PAGE_WIDTH_MM:g}mm",
             "height": f"{PAGE_HEIGHT_MM:g}mm",
-            "viewBox": f"0 0 {PAGE_WIDTH_MM:g} {PAGE_HEIGHT_MM:g}",
+            "viewBox": f"0 0 {PAGE_WIDTH_MM * 72.0 / 25.4:.6f} {PAGE_HEIGHT_MM * 72.0 / 25.4:.6f}",
             "version": "1.1",
         },
     )
@@ -288,7 +292,7 @@ def write_svg(segments, path: Path, title: str):
             "d": " ".join(commands),
             "fill": "none",
             "stroke": STROKE_COLOR,
-            "stroke-width": f"{STROKE_WIDTH_MM:g}",
+            "stroke-width": f"{STROKE_WIDTH_MM * 72.0 / 25.4:.8f}",
             "stroke-linecap": "round",
             "stroke-linejoin": "round",
         },
