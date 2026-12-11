@@ -144,7 +144,15 @@ def _metrics(errors):
 def analyze(records):
     groups = defaultdict(list)
     for row in records:
-        key = tuple(row.get(field) for field in GROUP_FIELDS)
+        # Fractions originate in CSV floating-point values; normalize tiny
+        # serialization differences so equivalent compositions stay together.
+        key_values = []
+        for field in GROUP_FIELDS:
+            value = row.get(field)
+            if field in {"line_fraction", "spline_fraction"} and value is not None:
+                value = round(value, 4)
+            key_values.append(value)
+        key = tuple(key_values)
         groups[key].append(row)
 
     condition_rows, model_rows, prediction_rows = [], [], []
