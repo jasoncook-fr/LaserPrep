@@ -58,6 +58,14 @@ The default command writes nine SVGs and `geometry_manifest.csv` under `geometri
 python tools/generate_distance_scaling_geometries.py --repeats 2
 ```
 
+The default is `100W_OPT_ON`. To generate one of the other supported conditions, select the machine power and combined OPT state explicitly. For example:
+
+```bash
+python tools/generate_distance_scaling_geometries.py --machine-power 60 --opt OFF
+```
+
+Valid pairs are only `60W_OPT_ON`, `60W_OPT_OFF`, `100W_OPT_ON` and `100W_OPT_OFF`. The generator rejects other machine powers or OPT states.
+
 The manifest contains the geometry length, measured line/spline fractions, calibration point/segment labels, geometry ID, SHA-256, source filename, and a reproducible randomized run order. To add its 27 run rows to the observations file, run this once from the repository root:
 
 ```bash
