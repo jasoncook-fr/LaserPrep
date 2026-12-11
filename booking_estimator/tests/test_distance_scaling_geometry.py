@@ -1,11 +1,13 @@
 import csv
 import importlib.util
+import sys
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
 MODULE_PATH = Path(__file__).resolve().parents[2] / "tools" / "generate_distance_scaling_geometries.py"
 SPEC = importlib.util.spec_from_file_location("generate_distance_scaling_geometries", MODULE_PATH)
 GENERATOR = importlib.util.module_from_spec(SPEC)
+sys.modules[SPEC.name] = GENERATOR
 SPEC.loader.exec_module(GENERATOR)
 
 
