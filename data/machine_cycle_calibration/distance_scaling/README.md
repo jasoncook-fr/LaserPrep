@@ -12,7 +12,7 @@ The existing controlled cutting series holds nominal path length at 20,000 mm. I
 
 - `observations_template.csv`: one row per timed run. Duplicate the template row for each repetition; assign a unique `observation_id`.
 - `observations.csv`: the destination for new measurements. It is intentionally not pre-populated with invented or zero-valued observations.
-- `experiment_plan.md`: proposed first test matrix and workshop protocol.
+- `experiment_plan.md`: first test matrix and workshop protocol.\n- `../../../../tools/generate_distance_scaling_geometries.py`: reproducibly generates the nine SVG test geometries and a randomized run manifest.\n- `geometries/`: local output directory created by the generator; SVGs are blue cut paths sized for the 1000 × 600 mm bed.
 - `../../../tools/analyze_distance_scaling.py`: validates observations and, when enough data exists, compares proportional and affine complete-cycle models.
 
 Blank optional values mean unknown/not recorded. They are never interpreted as zero.
@@ -38,9 +38,27 @@ The first pass should use one machine-power setting, one JcT state, one nominal 
 
 At each composition, use target path lengths of 5,000, 10,000 and 20,000 mm. This gives nine condition cells. Ideally perform at least two repetitions per cell; three are preferable where practical.
 
-The exact machine power, JcT state and speed are intentionally left for the operator to select and record. Keep these fixed throughout the first pass. Do not combine data from different settings into one fit.
+The first pass is locked to **100W, JcT ON, 100% nominal speed**, using the blue cut layer. Keep these fixed throughout the first pass. Do not combine data from different settings into one fit. The selected complexity is the workbook's established **800-point / 400-segment** calibration condition. Here, `point_count=800` is the workbook's calibration label; it is not the literal number of SVG coordinate pairs, because cubic Bézier commands include control points.
 
 If point_count or segment_count changes between lengths, the analysis will keep those observations in separate condition groups. This is deliberate: the effect of path length must not be confounded with a change in geometry complexity.
+
+## Generate the test files
+
+From the repository root:
+
+```bash
+python tools/generate_distance_scaling_geometries.py
+```
+
+The default command writes nine SVGs and `geometry_manifest.csv` under `geometries/`, with three randomized timed-run entries per geometry (27 runs total). To prepare two repeats instead:
+
+```bash
+python tools/generate_distance_scaling_geometries.py --repeats 2
+```
+
+The manifest contains the exact geometry length, measured line/spline fractions, calibration point/segment labels, geometry ID, SHA-256, source filename, and a reproducible randomized run order. Copy its rows into `observations.csv` when beginning the measurements, then fill in `test_date` and `duration_s` as runs are completed. Keep the same SVG file for all repeats of a geometry.
+
+The generated SVGs use a physical page size of 1000 × 600 mm and a point-based viewBox because LaserPrep's SVG geometry importer converts SVG user units from points to millimetres. Each file contains one continuous blue cut path. Check one file in Inkscape and in the machine software before running the full series.
 
 ## Run
 
