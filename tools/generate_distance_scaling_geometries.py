@@ -28,8 +28,8 @@ PAGE_MARGIN_MM = 25.0
 STROKE_WIDTH_MM = 0.01
 STROKE_COLOR = "#0000FF"
 
-MACHINE_POWER_W = 100
-OPT_CONDITION = "ON"
+DEFAULT_MACHINE_POWER_W = 100
+DEFAULT_OPT_CONDITION = "ON"
 NOMINAL_SPEED_PCT = 100
 POINT_COUNT_LABEL = 800
 SEGMENT_COUNT = 400
@@ -302,8 +302,7 @@ def write_svg(segments, path: Path, title: str):
     )
 
 
-def generate(output_dir: Path, repeats: int = DEFAULT_REPEATS):
-    if repeats < 1:
+def generate(\n    output_dir: Path,\n    repeats: int = DEFAULT_REPEATS,\n    machine_power_w: int = DEFAULT_MACHINE_POWER_W,\n    opt_condition: str = DEFAULT_OPT_CONDITION,\n):\n    if machine_power_w not in {60, 100}:\n        raise ValueError("Machine power must be 60W or 100W.")\n    opt_condition = opt_condition.upper()\n    if opt_condition not in {"ON", "OFF"}:\n        raise ValueError("OPT condition must be ON or OFF.")\n    if repeats < 1:
         raise ValueError("Repeats must be at least one.")
     output_dir.mkdir(parents=True, exist_ok=True)
     manifest_rows = []
@@ -328,21 +327,21 @@ def generate(output_dir: Path, repeats: int = DEFAULT_REPEATS):
 
             stem = (
                 f"{int(target)}mm_{composition}_"
-                f"{MACHINE_POWER_W}W_OPT-{OPT_CONDITION}_SPEED-{NOMINAL_SPEED_PCT}"
+                f"{machine_power_w}W_OPT_{opt_condition}_SPEED-{NOMINAL_SPEED_PCT}"
             )
             filename = f"{stem}.svg"
             svg_path = output_dir / filename
             write_svg(segments, svg_path, stem)
             digest = hashlib.sha256(svg_path.read_bytes()).hexdigest()
-            geometry_id = f"dist_{MACHINE_POWER_W}w_opt-{OPT_CONDITION.lower()}_{NOMINAL_SPEED_PCT}pct_{composition}_{int(target)}mm_v1"
+            geometry_id = f"dist_{machine_power_w}w_opt_{opt_condition.lower()}_{NOMINAL_SPEED_PCT}pct_{composition}_{int(target)}mm_v1"
 
             for repeat in range(1, repeats + 1):
                 observation_id = f"{geometry_id}_r{repeat}"
                 manifest_rows.append({
                     "observation_id": observation_id,
                     "test_date": "",
-                    "machine_power_w": MACHINE_POWER_W,
-                    "opt_condition": OPT_CONDITION,
+                    "machine_power_w": machine_power_w,
+                    "opt_condition": opt_condition,
                     "nominal_speed_pct": NOMINAL_SPEED_PCT,
                     "timing_scope": "complete_machine_cycle",
                     "duration_s": "",
@@ -385,16 +384,14 @@ def generate(output_dir: Path, repeats: int = DEFAULT_REPEATS):
     print(f"Prepared {len(manifest_rows)} timed-run rows ({repeats} repeats per geometry).")
     print(f"Run order is reproducibly shuffled (seed 20261211).")
     print(f"Manifest: {manifest_path}")
-    print("Settings: 100W_OPT_ON (Vector Optimization ON and JcT ON), 100% speed, blue cut layer, 800-point/400-segment calibration label.")
+    print(f"Settings: {machine_power_w}W_OPT_{opt_condition} (Vector Optimization and JcT both {opt_condition}), 100% speed, blue cut layer, 800-point/400-segment calibration label.")
     print("No estimator coefficients or production runtime paths were changed.")
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output-dir", type=Path, default=DEFAULT_OUTPUT)
-    parser.add_argument("--repeats", type=int, default=DEFAULT_REPEATS)
-    args = parser.parse_args()
-    generate(args.output_dir, args.repeats)
+    parser.add_argument("--repeats", type=int, default=DEFAULT_REPEATS)\n    parser.add_argument("--machine-power", type=int, choices=(60, 100), default=DEFAULT_MACHINE_POWER_W)\n    parser.add_argument("--opt", choices=("ON", "OFF"), default=DEFAULT_OPT_CONDITION)\n    args = parser.parse_args()\n    generate(args.output_dir, args.repeats, args.machine_power, args.opt)
 
 
 if __name__ == "__main__":
