@@ -40,7 +40,7 @@ The first pass should use one machine-power setting, one JcT state, one nominal 
 
 At each composition, use target path lengths of 5,000, 10,000 and 20,000 mm. This gives nine condition cells. Ideally perform at least two repetitions per cell; three are preferable where practical.
 
-The first pass is locked to **100W, JcT ON, 100% nominal speed**, using the blue cut layer. Keep these fixed throughout the first pass. Do not combine data from different settings into one fit. The selected complexity is the workbook's established **800-point / 400-segment** calibration condition. Here, `point_count=800` is the workbook's calibration label; it is not the literal number of SVG coordinate pairs, because cubic Bézier commands include control points.
+The first pass is locked to **100W_OPT_ON, 100% nominal speed**, using the blue cut layer. OPT_ON means Vector Optimization and JcT are both ON; OPT_OFF means both are OFF. The only four valid machine conditions are 60W_OPT_ON, 60W_OPT_OFF, 100W_OPT_ON and 100W_OPT_OFF. These are one combined condition, not independent settings. Keep these fixed throughout the first pass. Do not combine data from different settings into one fit. The selected complexity is the workbook's established **800-point / 400-segment** calibration condition. Here, `point_count=800` is the workbook's calibration label; it is not the literal number of SVG coordinate pairs, because cubic Bézier commands include control points.
 
 If point_count or segment_count changes between lengths, the analysis will keep those observations in separate condition groups. This is deliberate: the effect of path length must not be confounded with a change in geometry complexity.
 
