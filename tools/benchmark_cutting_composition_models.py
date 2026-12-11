@@ -253,7 +253,7 @@ def write_report(output_dir, result, speed_pct):
     else:
         lines.append("- None")
     lines += [
-        "", "## Overall leave-one-out comparison (all measured observations)", "",
+        "", "## Overall leave-one-out comparison (all selected controlled observations)", "",
         "| Candidate | n | MAE (s) | RMSE (s) | Mean error (s) |",
         "|---|---:|---:|---:|---:|",
         f"| Constant condition mean | {baseline['n']} | {_fmt(baseline['mae_s'])} | {_fmt(baseline['rmse_s'])} | {_fmt(baseline['mean_error_s'])} |",
