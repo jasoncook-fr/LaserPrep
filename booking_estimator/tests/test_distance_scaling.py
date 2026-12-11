@@ -90,8 +90,8 @@ def test_loader_retains_missing_duration_as_unmeasured(tmp_path):
     path.write_text(
         "observation_id,machine_power_w,jct,nominal_speed_pct,timing_scope,duration_s,"
         "target_path_length_mm,measured_path_length_mm,line_fraction,spline_fraction,"
-        "point_count,segment_count,geometry_id,repeat_index,quality_flag,notes\\n"
-        "x,100,OFF,100,complete_machine_cycle,,5000,5000,1,0,800,400,g1,1,interrupted,Run stopped\\n",
+        "point_count,segment_count,geometry_id,repeat_index,quality_flag,notes\n"
+        "x,100,OFF,100,complete_machine_cycle,,5000,5000,1,0,800,400,g1,1,interrupted,Run stopped\n",
         encoding="utf-8",
     )
     rows = MODEL.load_and_validate(path)
