@@ -43,26 +43,42 @@ python tools/analyze_machine_cycle_calibration.py
 
 This produces descriptive condition summaries and fill-area regressions under `analysis/`. It does not update production runtime coefficients.
 
-
 ### Cutting-rate model comparison
 
 Run the separate cutting-rate diagnostic:
 
-~~~bash
+```bash
 python tools/analyze_cutting_rate_models.py
-~~~
+```
 
 By default this analyses the 100% speed same-distance tests. To include all recorded speed conditions:
 
-~~~bash
+```bash
 python tools/analyze_cutting_rate_models.py --speed all
-~~~
+```
 
-Outputs are written to data/machine_cycle_calibration/cutting_rate_analysis/:
-- condition-level complete-cycle summaries;
-- descriptive duration-versus-spline-fraction fits, both including and excluding the user-confirmed 1,625 s observation;
-- matched 800-point versus 1,600-point comparisons;
-- a comparison reproducing the legacy bad-distance rate calculation against same-distance effective complete-cycle ratios;
-- a Markdown interpretation report and metrics JSON.
+Outputs are written to `data/machine_cycle_calibration/cutting_rate_analysis/`. This diagnostic reproduces the legacy bad-distance rate calculation and compares it with controlled same-distance effective complete-cycle ratios. It also produces descriptive duration-versus-spline-fraction fits and matched point-count comparisons. These are not physical laser-on speeds and do not modify the estimator.
 
-The fitted composition curves are descriptive complete-cycle models at fixed nominal distance. Their intercepts are not independently measured overhead, and their slopes are not independent physical line/spline cutting speeds. This analysis does not modify the estimator.
+### Experimental cutting composition benchmark
+
+Run the next isolated experiment:
+
+```bash
+python tools/benchmark_cutting_composition_models.py
+```
+
+To include all recorded speed conditions:
+
+```bash
+python tools/benchmark_cutting_composition_models.py --speed all
+```
+
+Outputs are written to `data/machine_cycle_calibration/cutting_composition_model/`:
+
+- `model_group_summary.csv`: condition-specific linear composition fits and validation metrics.
+- `leave_one_out_predictions.csv`: held-out predictions from a constant-condition baseline and a linear spline-composition model.
+- `analysis_report.md` and `metrics.json`: scope, dataset selection and aggregate validation results.
+
+This benchmark is deliberately narrow: it models complete-cycle duration for the controlled 20,000 mm reference tests, separately by machine, JcT, speed and point/segment-count condition. It compares a constant condition mean against a linear spline-fraction fit using leave-one-out validation. It reports results both including and excluding the user-confirmed 1,625 s observation.
+
+It does **not** infer a distance-scaling law, a continuous point-count law, physical laser-on speeds, or predictions for arbitrary SVG jobs. It is not connected to production runtime estimation and does not change any estimator coefficients.
