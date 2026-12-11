@@ -45,7 +45,7 @@ HORIZONTAL_STEP_MM = 50.0
 VERTICAL_STEP_MM = 10.0
 SPLIT_CONNECTOR_INDEX = 19
 CURVE_CONTROL_OFFSET_RATIO = 0.115
-SIMpson_INTERVALS = 64
+SIMPSON_INTERVALS = 64
 SVG_NS = "http://www.w3.org/2000/svg"
 INKSCAPE_NS = "http://www.inkscape.org/namespaces/inkscape"
 ET.register_namespace("", SVG_NS)
@@ -67,7 +67,7 @@ def _distance(a, b):
 
 def _bezier_length(segment: Segment) -> float:
     p0, p1, p2, p3 = segment.start, segment.control1, segment.control2, segment.end
-    n = SIMpson_INTERVALS
+    n = SIMPSON_INTERVALS
     total = 0.0
     for i in range(n + 1):
         t = i / n
