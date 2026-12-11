@@ -1,4 +1,15 @@
-from tools.analyze_cutting_rate_models import analyze, fit_linear
+import importlib.util
+from pathlib import Path
+
+MODULE_PATH = Path(__file__).resolve().parents[2] / "tools" / "analyze_cutting_rate_models.py"
+SPEC = importlib.util.spec_from_file_location("analyze_cutting_rate_models", MODULE_PATH)
+ANALYSIS = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(ANALYSIS)
+
+analyze = ANALYSIS.analyze
+fit_linear = ANALYSIS.fit_linear
+
+
 
 
 def _row(series, duration, *, points=800, line=1.0, spline=0.0,
