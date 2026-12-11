@@ -29,7 +29,7 @@ STROKE_WIDTH_MM = 0.01
 STROKE_COLOR = "#0000FF"
 
 MACHINE_POWER_W = 100
-JCT = "ON"
+OPT_CONDITION = "ON"
 NOMINAL_SPEED_PCT = 100
 POINT_COUNT_LABEL = 800
 SEGMENT_COUNT = 400
@@ -328,13 +328,13 @@ def generate(output_dir: Path, repeats: int = DEFAULT_REPEATS):
 
             stem = (
                 f"{int(target)}mm_{composition}_"
-                f"{MACHINE_POWER_W}W_JCT-{JCT}_SPEED-{NOMINAL_SPEED_PCT}"
+                f"{MACHINE_POWER_W}W_OPT-{OPT_CONDITION}_SPEED-{NOMINAL_SPEED_PCT}"
             )
             filename = f"{stem}.svg"
             svg_path = output_dir / filename
             write_svg(segments, svg_path, stem)
             digest = hashlib.sha256(svg_path.read_bytes()).hexdigest()
-            geometry_id = f"dist_{MACHINE_POWER_W}w_jct-{JCT.lower()}_{NOMINAL_SPEED_PCT}pct_{composition}_{int(target)}mm_v1"
+            geometry_id = f"dist_{MACHINE_POWER_W}w_opt-{OPT_CONDITION.lower()}_{NOMINAL_SPEED_PCT}pct_{composition}_{int(target)}mm_v1"
 
             for repeat in range(1, repeats + 1):
                 observation_id = f"{geometry_id}_r{repeat}"
@@ -342,7 +342,7 @@ def generate(output_dir: Path, repeats: int = DEFAULT_REPEATS):
                     "observation_id": observation_id,
                     "test_date": "",
                     "machine_power_w": MACHINE_POWER_W,
-                    "jct": JCT,
+                    "opt_condition": OPT_CONDITION,
                     "nominal_speed_pct": NOMINAL_SPEED_PCT,
                     "timing_scope": "complete_machine_cycle",
                     "duration_s": "",
@@ -385,7 +385,7 @@ def generate(output_dir: Path, repeats: int = DEFAULT_REPEATS):
     print(f"Prepared {len(manifest_rows)} timed-run rows ({repeats} repeats per geometry).")
     print(f"Run order is reproducibly shuffled (seed 20261211).")
     print(f"Manifest: {manifest_path}")
-    print("Settings: 100W, JcT ON, 100% speed, blue cut layer, 800-point/400-segment calibration label.")
+    print("Settings: 100W_OPT_ON (Vector Optimization ON and JcT ON), 100% speed, blue cut layer, 800-point/400-segment calibration label.")
     print("No estimator coefficients or production runtime paths were changed.")
 
 
