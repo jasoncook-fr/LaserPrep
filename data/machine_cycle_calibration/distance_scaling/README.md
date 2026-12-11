@@ -32,7 +32,7 @@ Use the same geometry file for repeated runs at a given condition where possible
 
 ## Initial proposed matrix
 
-The first pass should use one machine-power setting, one JcT state, one nominal speed, and fixed point/segment counts across lengths. Test three compositions separately:
+The first pass should use one supported machine condition, one nominal speed, and fixed point/segment counts across lengths. Test three compositions separately:
 
 - 100% line
 - 50% line / 50% spline
@@ -87,7 +87,7 @@ If `observations.csv` is absent or contains only the header, the script reports 
 
 ## Models compared
 
-For each matched condition (machine power, JcT, speed, composition, point count, segment count, and optional material/thickness), the script compares:
+For each matched condition (machine power, OPT condition, speed, composition, point count, segment count, and optional material/thickness), the script compares:
 
 1. **Proportional:** cycle time = rate × measured path length.
 2. **Affine:** cycle time = fixed component + rate × measured path length.
