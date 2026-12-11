@@ -77,7 +77,8 @@ def test_manifest_contains_randomized_repetition_rows_and_locked_settings(tmp_pa
     assert len(rows) == 18
     assert len({row["observation_id"] for row in rows}) == 18
     assert sorted(int(row["run_order"]) for row in rows) == list(range(1, 19))
-    assert {row["machine_power_w"] for row in rows} == {"100"}\n    assert {row["opt_condition"] for row in rows} == {"ON"}
+    assert {row["machine_power_w"] for row in rows} == {"100"}
+    assert {row["opt_condition"] for row in rows} == {"ON"}
     assert {row["opt_condition"] for row in rows} == {"ON"}
     assert {row["nominal_speed_pct"] for row in rows} == {"100"}
     assert {row["point_count"] for row in rows} == {"800"}
