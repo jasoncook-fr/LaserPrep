@@ -90,6 +90,7 @@ A separate experiment has been prepared to measure how complete machine-cycle du
 - Protocol and test matrix: `distance_scaling/experiment_plan.md`
 - Observation schema and instructions: `distance_scaling/README.md`
 - Empty data-entry file: `distance_scaling/observations.csv`
-- Geometry generation: `python tools/generate_distance_scaling_geometries.py` (nine SVGs plus randomized run manifest)\n- Analysis command: `python tools/analyze_distance_scaling.py`
+- Geometry generation: `python tools/generate_distance_scaling_geometries.py` (nine SVGs plus randomized run manifest)
+- Analysis command: `python tools/analyze_distance_scaling.py`
 
 This study is separate from the workbook-derived observations and from production estimation. The first pass is fixed at 100W, JcT ON, 100% speed, blue cut layer, and the 800-point/400-segment calibration label. The generator creates 5,000, 10,000 and 20,000 mm geometries for line, mixed and spline compositions, plus a randomized three-repeat run manifest. The analysis compares proportional and affine complete-cycle models, validates by holding out entire path-length levels, and keeps different machine/settings/composition/point-count/segment-count/material/thickness conditions separate. No measurements or production coefficients are supplied by this infrastructure.
