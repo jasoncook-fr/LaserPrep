@@ -82,3 +82,14 @@ Outputs are written to `data/machine_cycle_calibration/cutting_composition_model
 This benchmark is deliberately narrow: it models complete-cycle duration for the controlled 20,000 mm reference tests, separately by machine, JcT, speed and point/segment-count condition. It compares a constant condition mean against a linear spline-fraction fit using leave-one-out validation. It reports results both including and excluding the user-confirmed 1,625 s observation.
 
 It does **not** infer a distance-scaling law, a continuous point-count law, physical laser-on speeds, or predictions for arbitrary SVG jobs. It is not connected to production runtime estimation and does not change any estimator coefficients.
+
+### Experimental distance-scaling study
+
+A separate experiment has been prepared to measure how complete machine-cycle duration changes across multiple vector path lengths:
+
+- Protocol and test matrix: `distance_scaling/experiment_plan.md`
+- Observation schema and instructions: `distance_scaling/README.md`
+- Empty data-entry file: `distance_scaling/observations.csv`
+- Analysis command: `python tools/analyze_distance_scaling.py`
+
+This study is separate from the workbook-derived observations and from production estimation. It compares only proportional and affine complete-cycle models, validates by holding out entire path-length levels, and keeps different machine/settings/composition/point-count/segment-count/material/thickness conditions separate. No measurements or production coefficients are supplied by this infrastructure.
