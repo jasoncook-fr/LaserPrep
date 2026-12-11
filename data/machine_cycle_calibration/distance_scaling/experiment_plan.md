@@ -16,19 +16,29 @@ This is nine distinct geometry conditions. Aim for three timed repetitions per c
 
 ## Hold constant
 
-Choose and record one setting for each of the following before starting:
+The first pass is locked to:
 
-- Machine power (for example, 100W).
-- JcT state (ON or OFF).
-- Nominal speed percentage.
-- Material and thickness, if the test uses a material.
-- Any other machine/software setting that can affect cycle time.
+- Machine power: **100W**.
+- JcT: **ON**.
+- Nominal speed: **100%**.
+- Laser layer: **blue cut**.
+- Calibration complexity: **800-point / 400-segment** label.
+- Material and thickness: record the actual values if the test uses a material.
+- Keep all other machine/software settings unchanged and record any unavoidable changes.
 
-Do not change these between cells in this first pass. The protocol does not prescribe which JcT state or speed to choose.
+Do not change these settings between cells. The point-count value follows the workbook's calibration-series convention; it is not the literal number of SVG coordinate pairs.
 
 ## Geometry controls
 
-- Keep point_count and segment_count identical across the three lengths within a composition, if the geometry-generation method permits it.
+Generate the nine SVGs and the randomized run manifest from the repository root:
+
+```bash
+python tools/generate_distance_scaling_geometries.py
+```
+
+The default is three repeats per geometry (27 timed runs); use `--repeats 2` for the minimum 18-run pass. The manifest supplies geometry IDs, hashes, measured lengths, line/spline fractions and run order. Use the same SVG for all repeats of a condition.
+
+- Keep point_count and segment_count identical across the three lengths within a composition.
 - Record the actual point and segment counts even if they differ.
 - Measure and record actual vector path length from the generated geometry; do not rely only on the target length.
 - Record line and spline fractions based on measured path length.
