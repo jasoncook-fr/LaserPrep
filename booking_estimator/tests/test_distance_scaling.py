@@ -83,3 +83,21 @@ def test_loader_rejects_non_complete_cycle_timing(tmp_path):
         assert "timing_scope" in str(exc)
     else:
         raise AssertionError("Expected validation failure")
+
+
+def test_loader_retains_missing_duration_as_unmeasured(tmp_path):
+    path = tmp_path / "observations.csv"
+    path.write_text(
+        "observation_id,machine_power_w,jct,nominal_speed_pct,timing_scope,duration_s,"
+        "target_path_length_mm,measured_path_length_mm,line_fraction,spline_fraction,"
+        "point_count,segment_count,geometry_id,repeat_index,quality_flag,notes\\n"
+        "x,100,OFF,100,complete_machine_cycle,,5000,5000,1,0,800,400,g1,1,interrupted,Run stopped\\n",
+        encoding="utf-8",
+    )
+    rows = MODEL.load_and_validate(path)
+    assert len(rows) == 1
+    assert rows[0]["duration_s"] is None
+    conditions, models, predictions = MODEL.analyze(rows)
+    assert conditions == []
+    assert models == []
+    assert predictions == []
