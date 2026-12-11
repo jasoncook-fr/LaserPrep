@@ -85,3 +85,26 @@ def test_manifest_contains_randomized_repetition_rows_and_locked_settings(tmp_pa
     assert {row["timing_scope"] for row in rows} == {"complete_machine_cycle"}
     assert all(not row["duration_s"] for row in rows)
     assert len(list(tmp_path.glob("*.svg"))) == 9
+
+
+
+def test_generator_supports_exactly_four_machine_conditions(tmp_path):
+    for power, opt in ((60, "ON"), (60, "OFF"), (100, "ON"), (100, "OFF")):
+        output = tmp_path / f"{power}W_OPT_{opt}"
+        GENERATOR.generate(
+            output,
+            repeats=1,
+            machine_power_w=power,
+            opt_condition=opt,
+        )
+        with (output / "geometry_manifest.csv").open(newline="", encoding="utf-8") as handle:
+            rows = list(csv.DictReader(handle))
+        assert {row["machine_power_w"] for row in rows} == {str(power)}
+        assert {row["opt_condition"] for row in rows} == {opt}
+
+    try:
+        GENERATOR.generate(tmp_path / "invalid", machine_power_w=80)
+    except ValueError as exc:
+        assert "60W or 100W" in str(exc)
+    else:
+        raise AssertionError("Expected unsupported machine power to be rejected")
