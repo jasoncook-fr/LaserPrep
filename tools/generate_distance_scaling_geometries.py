@@ -302,7 +302,18 @@ def write_svg(segments, path: Path, title: str):
     )
 
 
-def generate(\n    output_dir: Path,\n    repeats: int = DEFAULT_REPEATS,\n    machine_power_w: int = DEFAULT_MACHINE_POWER_W,\n    opt_condition: str = DEFAULT_OPT_CONDITION,\n):\n    if machine_power_w not in {60, 100}:\n        raise ValueError("Machine power must be 60W or 100W.")\n    opt_condition = opt_condition.upper()\n    if opt_condition not in {"ON", "OFF"}:\n        raise ValueError("OPT condition must be ON or OFF.")\n    if repeats < 1:
+def generate(
+    output_dir: Path,
+    repeats: int = DEFAULT_REPEATS,
+    machine_power_w: int = DEFAULT_MACHINE_POWER_W,
+    opt_condition: str = DEFAULT_OPT_CONDITION,
+):
+    if machine_power_w not in {60, 100}:
+        raise ValueError("Machine power must be 60W or 100W.")
+    opt_condition = opt_condition.upper()
+    if opt_condition not in {"ON", "OFF"}:
+        raise ValueError("OPT condition must be ON or OFF.")
+    if repeats < 1:
         raise ValueError("Repeats must be at least one.")
     output_dir.mkdir(parents=True, exist_ok=True)
     manifest_rows = []
@@ -391,7 +402,11 @@ def generate(\n    output_dir: Path,\n    repeats: int = DEFAULT_REPEATS,\n    m
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output-dir", type=Path, default=DEFAULT_OUTPUT)
-    parser.add_argument("--repeats", type=int, default=DEFAULT_REPEATS)\n    parser.add_argument("--machine-power", type=int, choices=(60, 100), default=DEFAULT_MACHINE_POWER_W)\n    parser.add_argument("--opt", choices=("ON", "OFF"), default=DEFAULT_OPT_CONDITION)\n    args = parser.parse_args()\n    generate(args.output_dir, args.repeats, args.machine_power, args.opt)
+    parser.add_argument("--repeats", type=int, default=DEFAULT_REPEATS)
+    parser.add_argument("--machine-power", type=int, choices=(60, 100), default=DEFAULT_MACHINE_POWER_W)
+    parser.add_argument("--opt", choices=("ON", "OFF"), default=DEFAULT_OPT_CONDITION)
+    args = parser.parse_args()
+    generate(args.output_dir, args.repeats, args.machine_power, args.opt)
 
 
 if __name__ == "__main__":
