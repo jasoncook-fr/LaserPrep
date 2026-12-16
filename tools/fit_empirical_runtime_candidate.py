@@ -15,6 +15,11 @@ if str(ROOT) not in sys.path:
 from booking_estimator.empirical_runtime_candidate import fit_csv
 
 
+def duration(seconds):
+    seconds = round(seconds)
+    return f"{seconds // 60}:{seconds % 60:02d}"
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("batch_summary_csv", type=Path)
@@ -33,7 +38,18 @@ def main():
     for key, value in model["validation"].items():
         if key != "method":
             print(f"{key}: {value:.2f}" if isinstance(value, float) else f"{key}: {value}")
-    print(f"Model: {args.output}")
+
+    print("\nPer-job leave-one-out predictions (error = predicted - actual):")
+    print(f"{'Actual':>8} {'Predicted':>10} {'Error':>10} {'File'}")
+    for item in sorted(predictions, key=lambda row: row["actual_s"]):
+        error = item["error_s"]
+        print(
+            f"{duration(item['actual_s']):>8} "
+            f"{duration(item['predicted_s']):>10} "
+            f"{error / 60:+9.1f}m "
+            f"{item['file']}"
+        )
+    print(f"\nModel: {args.output}")
     print("Production estimator unchanged.")
 
 
