@@ -83,6 +83,18 @@ This benchmark is deliberately narrow: it models complete-cycle duration for the
 
 It does **not** infer a distance-scaling law, a continuous point-count law, physical laser-on speeds, or predictions for arbitrary SVG jobs. It is not connected to production runtime estimation and does not change any estimator coefficients.
 
+### Experimental point/segment-count effect
+
+Run the matched geometry-density diagnostic:
+
+```bash
+python tools/benchmark_point_count_effect.py
+```
+
+Outputs are written to `data/machine_cycle_calibration/point_count_analysis/`. The analysis compares matched 20,000 mm, 100%-nominal-speed controlled cutting observations at 800 points / 400 segments and 1,600 points / 800 segments. It reports each of the four valid machine conditions and each line/spline composition separately, with the corrected 1,625 s observation included in the primary results and excluded only in a sensitivity summary.
+
+Point count and segment count double together in this workbook, so this is a combined geometry-density comparison, not an isolated point-count effect. Durations are complete machine-cycle times. No production coefficients or runtime pathways are changed.
+
 ### Experimental distance-scaling study
 
 A separate experiment has been prepared to measure how complete machine-cycle duration changes across multiple vector path lengths:
