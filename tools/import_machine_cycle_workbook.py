@@ -8,7 +8,7 @@ The importer reads cached Excel values (data_only=True), treats blank/error cell
 as missing observations, and never derives laser-on speed from complete-cycle time.
 """
 from __future__ import annotations
-import argparse, csv, hashlib, json, re
+import argparse, ast, csv, hashlib, json, operator, re
 from pathlib import Path
 from openpyxl import load_workbook
 
@@ -33,11 +33,35 @@ CORRECTED_DURATION_CELLS = {
 
 
 def number(value):
+    """Read numeric literals and safe arithmetic-only Excel formulas.
+
+    The source workbook contains formulas without cached results. Loading with
+    data_only=True therefore loses many measured durations. This evaluator
+    accepts only numeric constants and +, -, *, /; cell references and all
+    other Excel functions are deliberately rejected.
+    """
     if isinstance(value, bool) or value is None:
         return None
     if isinstance(value, (int, float)):
         return float(value)
-    return None
+    if not isinstance(value, str) or not value.startswith("="):
+        return None
+    operations = {
+        ast.Add: operator.add,
+        ast.Sub: operator.sub,
+        ast.Mult: operator.mul,
+        ast.Div: operator.truediv,
+    }
+    node = ast.parse(value[1:], mode="eval").body
+
+    def evaluate(item):
+        if isinstance(item, ast.Constant) and isinstance(item.value, (int, float)):
+            return float(item.value)
+        if isinstance(item, ast.BinOp) and type(item.op) in operations:
+            return operations[type(item.op)](evaluate(item.left), evaluate(item.right))
+        raise ValueError(f"Unsupported workbook formula: {value}")
+
+    return float(evaluate(node))
 
 
 def add_observation(rows, *, sheet, cell, series, operation, machine, jct,
@@ -67,7 +91,7 @@ def add_observation(rows, *, sheet, cell, series, operation, machine, jct,
 
 
 def extract(path: Path):
-    wb = load_workbook(path, data_only=True, read_only=True)
+    wb = load_workbook(path, data_only=False, read_only=True)
     rows = []
     ws = wb["same distance"]
     groups = [(1, 100), (14, 50), (27, 20), (35, 10), (43, 5)]
