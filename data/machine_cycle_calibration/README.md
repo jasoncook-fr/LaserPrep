@@ -24,6 +24,14 @@ Every `duration_s` in `machine_cycle_observations.csv.gz` is a **complete machin
 - Material/thickness and full profile details are not attached to every controlled test; do not infer them.
 - The profile table's JcT values are copied from its headers (100W ON, 60W OFF); these do not establish the JcT state of the separate fill tests.
 
+## Additional real-job observations
+
+- `real_job_observations.csv` records separately supplied real-job SVG observations, including the source-file SHA-256, filename-derived complete-cycle duration, machine condition, layer label, and geometry measurements.
+- These are **not controlled calibration observations**. Do not merge them into the same-distance, point-count, or distance-scaling experiments without checking that the required conditions and metadata match.
+- Unknown driver power, driver speed, PPI, date, and other settings remain blank. A thickness value is recorded only where explicitly indicated by the SVG layer label, with that provenance noted.
+- Geometry lengths are derived from SVG path data. Blue and green are reported separately; the table does not infer that every non-blue path is cut.
+- The raw SVG remains the source artifact supplied with the conversation; the table stores its SHA-256 so a retained copy can be verified.
+
 ## Re-import when the workbook is complete
 
 Install the optional importer dependency and run from the repository root:
