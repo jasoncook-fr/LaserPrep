@@ -26,12 +26,12 @@ NUMERIC = (
     "machine_power_w", "nominal_speed_pct", "duration_s",
     "target_path_length_mm", "measured_path_length_mm", "line_fraction",
     "spline_fraction", "point_count", "segment_count", "repeat_index",
-    "thickness_mm",
+    "thickness_mm", "driver_power_pct", "driver_speed_value", "ppi",
 )
 GROUP_FIELDS = (
     "machine_power_w", "opt_condition", "nominal_speed_pct", "line_fraction",
     "spline_fraction", "point_count", "segment_count", "material",
-    "thickness_mm",
+    "thickness_mm", "driver_power_pct", "driver_speed_value", "ppi",
 )
 
 
@@ -243,7 +243,8 @@ def write_report(path, records, condition_rows, model_rows):
         f"- Valid measured runs: {len(records)}",
         f"- Matched condition groups: {len(condition_rows)}",
         "- Response: complete machine-cycle duration, including laser processing, head travel, machine movements and overhead.",
-        "- Predictor: measured vector path length from the final geometry.",\n        "- Driver power, driver speed value and PPI are explicit settings; nominal_speed_pct is a separate calibration label.",\n        "- Material and thickness are recorded separately from machine condition.",\n        "- Driver power, driver speed value and PPI are explicit profile fields; nominal_speed_pct is a separate calibration label and must not be interpreted as the proprietary driver speed.",
+        "- Predictor: measured vector path length from the final geometry.",
+        "- Driver power, driver speed value and PPI are explicit settings; nominal_speed_pct is a separate calibration label.",\n        "- Driver power, driver speed value and PPI are explicit settings; nominal_speed_pct is a separate calibration label.",\n        "- Material and thickness are recorded separately from machine condition.",\n        "- Driver power, driver speed value and PPI are explicit profile fields; nominal_speed_pct is a separate calibration label and must not be interpreted as the proprietary driver speed.",
         "- Models: proportional (through origin) and affine (fitted intercept plus linear length term).",
         "- Supported machine conditions: 60W_OPT_ON, 60W_OPT_OFF, 100W_OPT_ON, 100W_OPT_OFF (OPT_ON means Vector Optimization and JcT are both ON; OPT_OFF means both are OFF).",
         "- Validation: leave one entire measured path-length level out; repeated runs at a level are averaged before fitting.",
