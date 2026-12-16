@@ -36,6 +36,14 @@ SEGMENT_COUNT = 400
 TARGET_LENGTHS_MM = (5000.0, 10000.0, 20000.0)
 COMPOSITIONS = ("line", "mixed", "spline")
 DEFAULT_REPEATS = 3
+DEFAULT_MATERIAL = "CB_2mm"
+DEFAULT_THICKNESS_MM = 2.0
+# Values read from the loaded proprietary driver profiles shown by the user.
+# These are material-profile settings, not universal machine constants.
+DRIVER_PROFILE_BY_MACHINE = {
+    100: {"driver_power_pct": 50.0, "driver_speed_value": 90.0, "ppi": 500},
+    60: {"driver_power_pct": 100.0, "driver_speed_value": 12.6, "ppi": 500},
+}
 
 # 40 serpentine rows: 9 horizontal segments per row, 39 connectors.
 # One connector is split into two halves, yielding exactly 400 segments.
@@ -353,7 +361,7 @@ def generate(
                     "test_date": "",
                     "machine_power_w": machine_power_w,
                     "opt_condition": opt_condition,
-                    "nominal_speed_pct": NOMINAL_SPEED_PCT,
+                    "nominal_speed_pct": NOMINAL_SPEED_PCT,\n                    "material": material,\n                    "thickness_mm": f"{thickness_mm:g}",\n                    "driver_power_pct": f"{driver_power_pct:g}",\n                    "driver_speed_value": f"{driver_speed_value:g}",\n                    "ppi": ppi,
                     "timing_scope": "complete_machine_cycle",
                     "duration_s": "",
                     "target_path_length_mm": f"{target:.3f}",
@@ -395,7 +403,7 @@ def generate(
     print(f"Prepared {len(manifest_rows)} timed-run rows ({repeats} repeats per geometry).")
     print(f"Run order is reproducibly shuffled (seed 20261211).")
     print(f"Manifest: {manifest_path}")
-    print(f"Settings: {machine_power_w}W_OPT_{opt_condition} (Vector Optimization and JcT both {opt_condition}), 100% speed, blue cut layer, 800-point/400-segment calibration label.")
+    print(f"Machine condition: {machine_power_w}W_OPT_{opt_condition} (Vector Optimization and JcT both {opt_condition}).")\n    print(f"Material profile: {material}, {thickness_mm:g} mm; blue cut: {driver_power_pct:g}% power, driver speed {driver_speed_value:g}, {ppi} PPI.")\n    print(f"Nominal calibration speed label: {NOMINAL_SPEED_PCT}%; this is distinct from the driver speed value.")
     print("No estimator coefficients or production runtime paths were changed.")
 
 
