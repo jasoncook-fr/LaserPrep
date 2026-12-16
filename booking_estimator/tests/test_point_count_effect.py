@@ -67,9 +67,9 @@ def test_filters_out_non_reference_or_wrong_speed_conditions():
 def test_keeps_machine_conditions_and_compositions_separate():
     result = analyze([
         row(machine=60, jct="ON", line=1.0, spline=0.0, points=800, duration=100),
-        row(machine=60, jct="ON", line=1.0, spline=0.0, points=1600, duration=120),
-        row(machine=100, jct="OFF", line=0.0, spline=1.0, points=800, duration=200),
-        row(machine=100, jct="OFF", line=0.0, spline=1.0, points=1600, duration=260),
+        row(machine=60, jct="ON", line=1.0, spline=0.0, points=1600, segments=800, duration=120),
+        row(machine=100, jct="OFF", line=0.0, spline=1.0, points=800, segments=400, duration=200),
+        row(machine=100, jct="OFF", line=0.0, spline=1.0, points=1600, segments=800, duration=260),
     ])
     assert len(result["all_summary"]) == 2
     assert {(r["machine_power_w"], r["jct"]) for r in result["all_summary"]} == {
