@@ -1,5 +1,12 @@
-from tools.benchmark_point_count_effect import analyze
+from pathlib import Path
+import sys
 
+# Make the repository root importable when pytest is launched from a subdirectory.
+ROOT = Path(__file__).resolve().parents[2]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from tools.benchmark_point_count_effect import analyze
 
 def row(machine=60, jct="ON", line=1.0, spline=0.0, points=800,
         segments=400, duration=100.0, quality=""):
