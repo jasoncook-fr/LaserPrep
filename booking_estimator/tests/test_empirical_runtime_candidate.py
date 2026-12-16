@@ -1,4 +1,11 @@
 import unittest
+from pathlib import Path
+import sys
+
+# Make the repository root importable when pytest is launched via its console script.
+ROOT = Path(__file__).resolve().parents[2]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
 
 from booking_estimator.empirical_runtime_candidate import (
     eligible_rows, feature_vector, fit_model, leave_one_out, metrics, predict,
