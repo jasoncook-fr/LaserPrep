@@ -284,8 +284,7 @@ def write_report(path, records, condition_rows, model_rows):
         "",
     ]
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text("
-".join(lines), encoding="utf-8")
+    path.write_text("\n".join(lines), encoding="utf-8")
 
 
 def main():
