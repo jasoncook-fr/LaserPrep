@@ -113,7 +113,9 @@ def load_and_validate(path):
             # duration is missing data, never a zero-second observation.
             records.append(row)
     if errors:
-        raise ValueError("Observation validation failed:\n- " + "\n- ".join(errors))
+        raise ValueError("Observation validation failed:
+- " + "
+- ".join(errors))
     return records
 
 
@@ -244,7 +246,9 @@ def write_report(path, records, condition_rows, model_rows):
         f"- Matched condition groups: {len(condition_rows)}",
         "- Response: complete machine-cycle duration, including laser processing, head travel, machine movements and overhead.",
         "- Predictor: measured vector path length from the final geometry.",
-        "- Driver power, driver speed value and PPI are explicit settings; nominal_speed_pct is a separate calibration label."\n        "- Material and thickness are recorded separately from machine condition.",\n        "- Driver power, driver speed value and PPI are explicit profile fields; nominal_speed_pct is a separate calibration label and must not be interpreted as the proprietary driver speed.",
+        "- Driver power, driver speed value and PPI are explicit settings; nominal_speed_pct is a separate calibration label."
+        "- Material and thickness are recorded separately from machine condition.",
+        "- Driver power, driver speed value and PPI are explicit profile fields; nominal_speed_pct is a separate calibration label and must not be interpreted as the proprietary driver speed.",
         "- Models: proportional (through origin) and affine (fitted intercept plus linear length term).",
         "- Supported machine conditions: 60W_OPT_ON, 60W_OPT_OFF, 100W_OPT_ON, 100W_OPT_OFF (OPT_ON means Vector Optimization and JcT are both ON; OPT_OFF means both are OFF).",
         "- Validation: leave one entire measured path-length level out; repeated runs at a level are averaged before fitting.",
@@ -280,7 +284,8 @@ def write_report(path, records, condition_rows, model_rows):
         "",
     ]
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text("\n".join(lines), encoding="utf-8")
+    path.write_text("
+".join(lines), encoding="utf-8")
 
 
 def main():
