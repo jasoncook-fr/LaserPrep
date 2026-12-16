@@ -42,7 +42,8 @@ def eligible_rows(rows):
             continue
         if row.get("jct_condition") not in ("JcT ON", "JcT OFF"):
             continue
-        if _number(row, "unmapped_length_mm") not in (0.0,):
+        unmapped = _number(row, "unmapped_length_mm")
+        if unmapped is None or unmapped > 50.0:
             continue
         selected.append(dict(row))
     return selected
@@ -108,7 +109,7 @@ def fit_model(rows, alpha=1.0):
         "coefficients": coefficients,
         "training_observations": len(rows),
         "timing_scope": "complete_machine_cycle",
-        "scope": "vector-only jobs; complete geometry; known machine and JcT condition",
+        "scope": "vector-only jobs; complete geometry; known machine and JcT condition; <=50 mm unmapped length",
         "not_for_production": True,
     }
 
@@ -140,7 +141,7 @@ def metrics(predictions):
         "mae_s": sum(absolute) / len(absolute),
         "rmse_s": math.sqrt(sum(value * value for value in errors) / len(errors)),
         "mean_error_s": sum(errors) / len(errors),
-        "median_absolute_error_s": sorted(absolute)[len(absolute) // 2],
+        "median_absolute_error_s": (sorted(absolute)[(len(absolute) - 1) // 2] + sorted(absolute)[len(absolute) // 2]) / 2,
     }
 
 
