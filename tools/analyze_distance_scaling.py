@@ -243,7 +243,7 @@ def write_report(path, records, condition_rows, model_rows):
         f"- Valid measured runs: {len(records)}",
         f"- Matched condition groups: {len(condition_rows)}",
         "- Response: complete machine-cycle duration, including laser processing, head travel, machine movements and overhead.",
-        "- Predictor: measured vector path length from the final geometry.",
+        "- Predictor: measured vector path length from the final geometry.",\n        "- Material and thickness are recorded separately from machine condition.",\n        "- Driver power, driver speed value and PPI are explicit profile fields; nominal_speed_pct is a separate calibration label and must not be interpreted as the proprietary driver speed.",
         "- Models: proportional (through origin) and affine (fitted intercept plus linear length term).",
         "- Supported machine conditions: 60W_OPT_ON, 60W_OPT_OFF, 100W_OPT_ON, 100W_OPT_OFF (OPT_ON means Vector Optimization and JcT are both ON; OPT_OFF means both are OFF).",
         "- Validation: leave one entire measured path-length level out; repeated runs at a level are averaged before fitting.",
@@ -271,7 +271,7 @@ def write_report(path, records, condition_rows, model_rows):
         lines += ["", "No measured observations are present yet. Add runs to observations.csv using the template."]
     lines += [
         "", "## Interpretation", "",
-        "- Compare models only within the same recorded machine power, OPT condition, speed, composition, point/segment count, material and thickness.",
+        "- Compare models only within the same recorded machine power, OPT condition, nominal speed label, composition, point/segment count, material, thickness, driver power, driver speed value and PPI.",
         "- A group with fewer than three distinct measured lengths cannot receive leave-one-length-level-out scores.",
         "- Three length levels support only a first comparison of these two simple models; no nonlinear model is fitted.",
         "- Results apply only to the tested conditions and length range. Do not extrapolate to untested settings or geometry complexity.",
