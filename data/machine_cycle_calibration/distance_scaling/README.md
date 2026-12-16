@@ -25,14 +25,14 @@ Blank optional values mean unknown/not recorded. They are never interpreted as z
 - `measured_path_length_mm`: path length measured from the actual vector geometry used for the run. This is the preferred model predictor.
 - `line_fraction` and `spline_fraction`: fractions of measured path length, each between 0 and 1 and summing to approximately 1.
 - `point_count` and `segment_count`: record the actual geometry complexity for every run. Do not assume these remain constant when geometry is regenerated.
-- `duration_s`: measured complete machine-cycle duration in seconds.
+- `duration_s`: measured complete machine-cycle duration in seconds.\n- `material` and `thickness_mm`: material profile and thickness.\n- `driver_power_pct`, `driver_speed_value`, `ppi`: the actual manually loaded proprietary-driver settings for the blue cutting colour. These must be recorded independently of `nominal_speed_pct`, which is a calibration-series label, not the driver speed value.
 - `geometry_id` and optional `geometry_sha256`: identify the exact geometry, allowing repeated machine runs to be distinguished from regenerated geometry.
 
 Use the same geometry file for repeated runs at a given condition where possible. If the geometry is regenerated, record a new ID/hash and verify its measured length and complexity.
 
 ## Initial proposed matrix
 
-The first pass should use one supported machine condition, one nominal speed, and fixed point/segment counts across lengths. Test three compositions separately:
+The first pass should use one supported machine condition, one fixed material profile, manually selected blue-layer power/speed/PPI, and fixed point/segment counts across lengths. Test three compositions separately:
 
 - 100% line
 - 50% line / 50% spline
@@ -40,7 +40,7 @@ The first pass should use one supported machine condition, one nominal speed, an
 
 At each composition, use target path lengths of 5,000, 10,000 and 20,000 mm. This gives nine condition cells. Ideally perform at least two repetitions per cell; three are preferable where practical.
 
-The first pass is locked to **100W_OPT_ON, 100% nominal speed**, using the blue cut layer. OPT_ON means Vector Optimization and JcT are both ON; OPT_OFF means both are OFF. The only four valid machine conditions are 60W_OPT_ON, 60W_OPT_OFF, 100W_OPT_ON and 100W_OPT_OFF. These are one combined condition, not independent settings. Keep these fixed throughout the first pass. Do not combine data from different settings into one fit. The selected complexity is the workbook's established **800-point / 400-segment** calibration condition. Here, `point_count=800` is the workbook's calibration label; it is not the literal number of SVG coordinate pairs, because cubic Bézier commands include control points.
+The first pass is locked to **100W_OPT_ON**, using the blue cut layer and the loaded **CB_2mm** profile: 50% power, driver speed 90, 500 PPI. The corresponding loaded 60W CB_2mm blue profile is 100% power, driver speed 12.6, 500 PPI. These values are manually selected in the print interface; SVGs do not set them. `nominal_speed_pct=100` is a calibration label and is not the proprietary driver speed. OPT_ON means Vector Optimization and JcT are both ON; OPT_OFF means both are OFF. The only four valid machine conditions are 60W_OPT_ON, 60W_OPT_OFF, 100W_OPT_ON and 100W_OPT_OFF. These are one combined condition, not independent settings. Keep these fixed throughout the first pass. Do not combine data from different settings into one fit. The selected complexity is the workbook's established **800-point / 400-segment** calibration condition. Here, `point_count=800` is the workbook's calibration label; it is not the literal number of SVG coordinate pairs, because cubic Bézier commands include control points.
 
 If point_count or segment_count changes between lengths, the analysis will keep those observations in separate condition groups. This is deliberate: the effect of path length must not be confounded with a change in geometry complexity.
 
@@ -97,7 +97,7 @@ If `observations.csv` is absent or contains only the header, the script reports 
 
 ## Models compared
 
-For each matched condition (machine power, OPT condition, speed, composition, point count, segment count, and optional material/thickness), the script compares:
+For each matched condition (machine power, OPT condition, nominal speed label, composition, point count, segment count, material, thickness, driver power, driver speed value and PPI), the script compares:
 
 1. **Proportional:** cycle time = rate × measured path length.
 2. **Affine:** cycle time = fixed component + rate × measured path length.
