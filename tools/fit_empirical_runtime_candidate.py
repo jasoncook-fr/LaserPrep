@@ -1,16 +1,28 @@
 #!/usr/bin/env python3
 """Fit and evaluate the experimental job-level runtime candidate."""
 from __future__ import annotations
+
 import argparse
-import json
+import sys
 from pathlib import Path
+
+# Allow direct execution from the repository root without requiring an
+# installed package or an externally configured PYTHONPATH.
+ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
 from booking_estimator.empirical_runtime_candidate import fit_csv
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("batch_summary_csv", type=Path)
-    parser.add_argument("--output", type=Path, default=Path("data/machine_cycle_calibration/empirical_candidate/model.json"))
+    parser.add_argument(
+        "--output",
+        type=Path,
+        default=Path("data/machine_cycle_calibration/empirical_candidate/model.json"),
+    )
     parser.add_argument("--alpha", type=float, default=1.0)
     args = parser.parse_args()
     args.output.parent.mkdir(parents=True, exist_ok=True)
