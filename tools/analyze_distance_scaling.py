@@ -113,9 +113,7 @@ def load_and_validate(path):
             # duration is missing data, never a zero-second observation.
             records.append(row)
     if errors:
-        raise ValueError("Observation validation failed:
-- " + "
-- ".join(errors))
+        raise ValueError("Observation validation failed:\n- " + "\n- ".join(errors))
     return records
 
 
