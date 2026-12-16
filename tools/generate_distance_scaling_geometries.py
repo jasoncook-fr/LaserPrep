@@ -315,6 +315,11 @@ def generate(
     repeats: int = DEFAULT_REPEATS,
     machine_power_w: int = DEFAULT_MACHINE_POWER_W,
     opt_condition: str = DEFAULT_OPT_CONDITION,
+    material: str = DEFAULT_MATERIAL,
+    thickness_mm: float = DEFAULT_THICKNESS_MM,
+    driver_power_pct: float | None = None,
+    driver_speed_value: float | None = None,
+    ppi: int | None = None,
 ):
     if machine_power_w not in {60, 100}:
         raise ValueError("Machine power must be 60W or 100W.")
@@ -323,6 +328,12 @@ def generate(
         raise ValueError("OPT condition must be ON or OFF.")
     if repeats < 1:
         raise ValueError("Repeats must be at least one.")
+    profile = DRIVER_PROFILE_BY_MACHINE[machine_power_w]
+    driver_power_pct = profile["driver_power_pct"] if driver_power_pct is None else driver_power_pct
+    driver_speed_value = profile["driver_speed_value"] if driver_speed_value is None else driver_speed_value
+    ppi = profile["ppi"] if ppi is None else ppi
+    if not material.strip() or thickness_mm <= 0 or driver_power_pct <= 0 or driver_speed_value <= 0 or ppi <= 0:
+        raise ValueError("Material, thickness, driver power, driver speed and PPI must be positive/non-empty.")
     output_dir.mkdir(parents=True, exist_ok=True)
     manifest_rows = []
     run_items = []
@@ -361,7 +372,12 @@ def generate(
                     "test_date": "",
                     "machine_power_w": machine_power_w,
                     "opt_condition": opt_condition,
-                    "nominal_speed_pct": NOMINAL_SPEED_PCT,\n                    "material": material,\n                    "thickness_mm": f"{thickness_mm:g}",\n                    "driver_power_pct": f"{driver_power_pct:g}",\n                    "driver_speed_value": f"{driver_speed_value:g}",\n                    "ppi": ppi,
+                    "nominal_speed_pct": NOMINAL_SPEED_PCT,
+                    "material": material,
+                    "thickness_mm": f"{thickness_mm:g}",
+                    "driver_power_pct": f"{driver_power_pct:g}",
+                    "driver_speed_value": f"{driver_speed_value:g}",
+                    "ppi": ppi,
                     "timing_scope": "complete_machine_cycle",
                     "duration_s": "",
                     "target_path_length_mm": f"{target:.3f}",
@@ -373,8 +389,6 @@ def generate(
                     "geometry_id": geometry_id,
                     "geometry_sha256": digest,
                     "repeat_index": repeat,
-                    "material": "",
-                    "thickness_mm": "",
                     "source_file": filename,
                     "quality_flag": "",
                     "notes": "Enter complete machine-cycle duration in seconds; use the same SVG for all repeats.",
@@ -403,7 +417,9 @@ def generate(
     print(f"Prepared {len(manifest_rows)} timed-run rows ({repeats} repeats per geometry).")
     print(f"Run order is reproducibly shuffled (seed 20261211).")
     print(f"Manifest: {manifest_path}")
-    print(f"Machine condition: {machine_power_w}W_OPT_{opt_condition} (Vector Optimization and JcT both {opt_condition}).")\n    print(f"Material profile: {material}, {thickness_mm:g} mm; blue cut: {driver_power_pct:g}% power, driver speed {driver_speed_value:g}, {ppi} PPI.")\n    print(f"Nominal calibration speed label: {NOMINAL_SPEED_PCT}%; this is distinct from the driver speed value.")
+    print(f"Machine condition: {machine_power_w}W_OPT_{opt_condition} (Vector Optimization and JcT both {opt_condition}).")
+    print(f"Material profile: {material}, {thickness_mm:g} mm; blue cut: {driver_power_pct:g}% power, driver speed {driver_speed_value:g}, {ppi} PPI.")
+    print(f"Nominal calibration speed label: {NOMINAL_SPEED_PCT}%; this is distinct from the driver speed value.")
     print("No estimator coefficients or production runtime paths were changed.")
 
 
@@ -413,8 +429,13 @@ def main():
     parser.add_argument("--repeats", type=int, default=DEFAULT_REPEATS)
     parser.add_argument("--machine-power", type=int, choices=(60, 100), default=DEFAULT_MACHINE_POWER_W)
     parser.add_argument("--opt", choices=("ON", "OFF"), default=DEFAULT_OPT_CONDITION)
+    parser.add_argument("--material", default=DEFAULT_MATERIAL)
+    parser.add_argument("--thickness-mm", type=float, default=DEFAULT_THICKNESS_MM)
+    parser.add_argument("--driver-power-pct", type=float)
+    parser.add_argument("--driver-speed-value", type=float)
+    parser.add_argument("--ppi", type=int)
     args = parser.parse_args()
-    generate(args.output_dir, args.repeats, args.machine_power, args.opt)
+    generate(args.output_dir, args.repeats, args.machine_power, args.opt, args.material, args.thickness_mm, args.driver_power_pct, args.driver_speed_value, args.ppi)
 
 
 if __name__ == "__main__":
