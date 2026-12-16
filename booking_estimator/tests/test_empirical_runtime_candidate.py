@@ -21,6 +21,12 @@ class EmpiricalRuntimeCandidateTests(unittest.TestCase):
         rows[1]["fill_area_mm2"] = "20"
         self.assertEqual(len(eligible_rows(rows)), 1)
 
+    def test_allows_only_small_unmapped_remainder(self):
+        rows = [make_row("small.svg"), make_row("large.svg")]
+        rows[0]["unmapped_length_mm"] = "50"
+        rows[1]["unmapped_length_mm"] = "50.1"
+        self.assertEqual([r["file"] for r in eligible_rows(rows)], ["small.svg"])
+
     def test_fit_and_predict(self):
         rows = [make_row(str(i), actual=400 + i * 30, cut=5000 + i * 500, vector=3000 + i * 200,
                          segments=800 + i * 100, machine="100W" if i % 2 else "60W",
