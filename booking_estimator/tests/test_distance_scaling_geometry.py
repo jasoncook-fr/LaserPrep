@@ -79,7 +79,7 @@ def test_manifest_contains_randomized_repetition_rows_and_locked_settings(tmp_pa
     assert sorted(int(row["run_order"]) for row in rows) == list(range(1, 19))
     assert {row["machine_power_w"] for row in rows} == {"100"}
     assert {row["opt_condition"] for row in rows} == {"ON"}
-    assert {row["nominal_speed_pct"] for row in rows} == {"100"}
+    assert {row["nominal_speed_pct"] for row in rows} == {"100"}\n    assert {row["material"] for row in rows} == {"CB_2mm"}\n    assert {row["thickness_mm"] for row in rows} == {"2"}\n    assert {row["driver_power_pct"] for row in rows} == {"50"}\n    assert {row["driver_speed_value"] for row in rows} == {"90"}\n    assert {row["ppi"] for row in rows} == {"500"}
     assert {row["point_count"] for row in rows} == {"800"}
     assert {row["segment_count"] for row in rows} == {"400"}
     assert {row["timing_scope"] for row in rows} == {"complete_machine_cycle"}
@@ -100,7 +100,7 @@ def test_generator_supports_exactly_four_machine_conditions(tmp_path):
         with (output / "geometry_manifest.csv").open(newline="", encoding="utf-8") as handle:
             rows = list(csv.DictReader(handle))
         assert {row["machine_power_w"] for row in rows} == {str(power)}
-        assert {row["opt_condition"] for row in rows} == {opt}
+        assert {row["opt_condition"] for row in rows} == {opt}\n        expected = GENERATOR.DRIVER_PROFILE_BY_MACHINE[power]\n        assert {row["driver_power_pct"] for row in rows} == {str(expected["driver_power_pct"]).removesuffix(".0")}\n        assert {row["driver_speed_value"] for row in rows} == {str(expected["driver_speed_value"]).removesuffix(".0")}\n        assert {row["ppi"] for row in rows} == {str(expected["ppi"])}
 
     try:
         GENERATOR.generate(tmp_path / "invalid", machine_power_w=80)
