@@ -114,3 +114,18 @@ A separate experiment has been prepared to measure how complete machine-cycle du
 - Analysis command: `python tools/analyze_distance_scaling.py`
 
 This study is separate from the workbook-derived observations and from production estimation. The first pass is fixed at 100W_OPT_ON (Vector Optimization and JcT both ON), 100% speed, blue cut layer, and the 800-point/400-segment calibration label. The only supported machine conditions are 60W_OPT_ON, 60W_OPT_OFF, 100W_OPT_ON and 100W_OPT_OFF. The generator creates 5,000, 10,000 and 20,000 mm geometries for line, mixed and spline compositions, plus a randomized three-repeat run manifest. The analysis compares proportional and affine complete-cycle models, validates by holding out entire path-length levels, and keeps different machine/settings/composition/point-count/segment-count/material/thickness conditions separate. No measurements or production coefficients are supplied by this infrastructure.
+
+
+### Experimental job-level runtime candidate
+
+The first job-level candidate is isolated from production code. Fit and evaluate it against a batch runtime summary:
+
+```bash
+python tools/fit_empirical_runtime_candidate.py /path/to/batch_runtime_summary.csv
+```
+
+The candidate currently selects complete vector-only jobs with known machine and JcT condition, no filled engraving, and no more than 50 mm of unmapped geometry. It uses cut length, vector length, total segment count, machine power, and the paired OPT/JcT condition as predictors. It fits a standardized ridge regression and reports leave-one-job-out validation. The 50 mm allowance retains two otherwise complete jobs with only a small unmapped remainder; jobs with unmeasured fill are excluded.
+
+On the current 17 eligible jobs, leave-one-job-out MAE is approximately 301 s, RMSE 392 s, and mean signed error -4 s. This is better than the prior estimator's 454 s MAE on the same 17 paired jobs, but individual errors remain large (including an approximately 15-minute miss). This is a small, mixed-material dataset and the model has no filled-engraving support. It is an experimental comparison, not a validated booking estimator.
+
+The workbook's controlled same-distance data remains a separate source of component-level evidence: it captures cutting composition and geometry-density effects at the 20,000 mm reference distance. It does not establish a general distance-scaling law. The candidate therefore does not claim to have resolved arbitrary distance scaling, material/thickness effects, fill estimation, or causal separation of Vector Optimization from JcT. The model JSON is a generated local artifact and is not committed; no production coefficients or estimator pathways are changed.
