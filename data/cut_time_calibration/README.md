@@ -42,3 +42,27 @@ Some production records are incomplete. Several jobs remain provisional pending 
 ## Paired production observation (2026-11-19)
 
 JOB-0014 (100W, 28:53) and JOB-0015 (60W, 26:00) record the same LaGesse SVG geometry, using CB-1.5 and both optimization options ON. Geometry was verified identical: 16,950.816 mm blue straight cutting and 43,210.096 mm green vector engraving; 549 paths total (28 blue, 521 green). These actual durations are ground truth. Subtracting provisional straight-cut estimates (~356.8 s for 100W and ~358.5 s for 60W) leaves residuals of ~1,376.2 s and ~1,201.5 s respectively. Those residuals include engraving and machine/job overhead and must not be treated as measured engraving-only times or generalized coefficients. Source SVGs are referenced by filename; the files themselves were analyzed in-session.
+
+
+## Source workbook normalization
+
+The original workbook should be imported with:
+
+```bash
+python tools/import_machine_cycle_workbook.py /path/to/time.xlsx
+```
+
+The importer writes four files in this directory:
+
+- `machine_cycle_observations.csv`: measured controlled, confounded-distance, and fill observations.
+- `missing_conditions.csv`: planned conditions with blank or unavailable durations.
+- `material_color_speed_profiles.csv`: material/color profile speed values.
+- `dataset_manifest.json`: source hash, counts, timing scope, and explicit correction history.
+
+The source workbook stores many measured durations as Excel formulas without cached values. The importer therefore evaluates only arithmetic formulas composed of numeric constants and +, -, *, /. It does not evaluate cell references or Excel functions. Unsupported formulas are rejected rather than guessed.
+
+The workbook currently normalizes to 191 measured observations, 73 missing conditions, and 192 material/color profile values. The `same distance` series supplies the controlled 20,000 mm cutting observations. The `bad distance` series remains marked as confounded and must not be used as a clean distance-scaling calibration.
+
+The documented correction at `same distance!N4` is applied only after verifying that the source formula evaluates to 907 seconds; the normalized observation is 1,625 seconds and carries an explicit correction note. The original workbook is never modified.
+
+All recorded durations are complete machine-cycle times, not laser-on times. No production estimator coefficients are changed by importing this workbook.
