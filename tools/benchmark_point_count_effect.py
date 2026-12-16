@@ -155,7 +155,7 @@ def write_report(path, selected, pairs, incomplete, all_summary, sensitivity_sum
         "",
         "## Selection and matching",
         "",
-        f"- Selected measured observations: **{len(selected)}**",
+        f"- Selected measured observations: **{selected}**",
         f"- Complete matched pairs: **{len(pairs)}**",
         f"- Incomplete pairs: **{len(incomplete)}**",
         f"- Matched pairs containing the user-confirmed 1,625 s correction: **{corrected}**",
