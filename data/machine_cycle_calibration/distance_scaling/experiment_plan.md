@@ -25,10 +25,10 @@ The first pass is locked to:
 
 The only supported machine conditions are **60W_OPT_ON**, **60W_OPT_OFF**, **100W_OPT_ON**, and **100W_OPT_OFF**. OPT_OFF means Vector Optimization OFF and JcT OFF. No independent Vector Optimization/JcT combinations exist; do not record or model them separately.
 - Calibration complexity: **800-point / 400-segment** label.
-- Material and thickness: record the actual values if the test uses a material.
+- Material profile: **CB_2mm**, 2 mm.\n- Blue cutting profile (100W): **50% power, driver speed 90, 500 PPI**.\n- Blue cutting profile (60W): **100% power, driver speed 12.6, 500 PPI**.\n- Record material, thickness, driver power, driver speed value and PPI separately. The nominal speed label of 100% is not the proprietary driver speed value.
 - Keep all other machine/software settings unchanged and record any unavoidable changes.
 
-Do not change these settings between cells. The point-count value follows the workbook's calibration-series convention; it is not the literal number of SVG coordinate pairs.
+Do not change these settings between cells. Do not treat the profile values as automatically configured by the SVG; they are manually selected in the proprietary print interface. The point-count value follows the workbook's calibration-series convention; it is not the literal number of SVG coordinate pairs.
 
 ## Geometry controls
 
