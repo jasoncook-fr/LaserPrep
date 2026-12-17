@@ -149,3 +149,35 @@ No calibration coefficients were changed. These entries should be treated as val
 ## LCF profile matching rules
 
 The profile selection and interpretation rules for this research are documented in [`../LCF_PROFILE_MATCHING_RULES.md`](../LCF_PROFILE_MATCHING_RULES.md). In brief: when an exact thickness profile is missing, use the next available thickness above it within the same machine and material family; analyze only the LCF `Power` and `Speed` values; and ignore `JointCurves` and `VectorOptimization`, which are managed manually. Record exact versus rounded-up profile matches and keep manually selected run settings separate from profile data.
+
+
+## Runtime v2 central-ledger evaluator (2026-12-17)
+
+The runtime-v2 research evaluator now consumes the central production datasets
+directly:
+
+- `../production_jobs_master.csv` — measured machine-cycle runtime and run metadata.
+- `../production_job_geometry_features.csv` — versioned geometry features and source
+  checksums.
+
+Run from the repository root:
+
+```bash
+python tools/evaluate_runtime_v2.py
+```
+
+The evaluator joins by job ID and exact SVG SHA-256, selects one geometry extraction
+version, derives blue cut length and combined green/red/black-stroke vector length,
+and validates by holding out complete geometry-fingerprint groups. An optional
+`--holdout-job-id JOB-####` holds out the entire geometry group containing that job.
+
+Current geometry coverage is eight production observations (JOB-0022 through
+JOB-0029) across five exact ordered-path geometry groups. The confirmed manual
+Optim. Vectors/JcT fields are blank for these eight, so the condition model is
+skipped rather than inferred from filename markers. The old 49m30s stress specimen
+is not in the production master ledger and is therefore not silently pulled into
+this central cohort.
+
+The first central-ledger run is exploratory only. The sample is small, the distance
+candidate currently outperforms the segment-count extension in grouped validation,
+and some held-out predictions are poor. No model is selected for production.
