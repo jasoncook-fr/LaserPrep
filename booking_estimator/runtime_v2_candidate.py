@@ -99,12 +99,17 @@ def fit_model(rows, model_name, alpha=ALPHA):
     """Fit standardized ridge regression with an unpenalized intercept."""
     if alpha < 0:
         raise ValueError("alpha must be non-negative")
-    if len(rows) < 7:
-        raise ValueError("At least 7 training observations are required.")
+    if len(rows) < 4:
+        raise ValueError("At least 4 training observations are required for this exploratory candidate.")
 
     raw = [feature_vector(row, model_name) for row in rows]
     targets = [float(row["actual_runtime_seconds"]) for row in rows]
     width = len(raw[0])
+    if len(rows) < width + 1:
+        raise ValueError(
+            f"{model_name} requires at least {width + 1} observations; "
+            f"received {len(rows)}."
+        )
 
     means = [
         sum(row[j] for row in raw) / len(raw)
