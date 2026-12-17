@@ -13,6 +13,7 @@ from __future__ import annotations
 import argparse
 import csv
 import hashlib
+import math
 import re
 import sys
 from collections import defaultdict
@@ -106,7 +107,7 @@ def validate_production(path: Path, report: Report, *, intake: bool = False) -> 
 
         runtime_raw = (row.get("actual_time_seconds") or "").strip()
         runtime = numeric(runtime_raw)
-        if runtime_raw and (runtime is None or runtime <= 0):
+        if runtime_raw and (runtime is None or not math.isfinite(runtime) or runtime <= 0):
             report.error(f"{prefix}: actual_time_seconds must be a positive number")
         elif not runtime_raw and not intake:
             report.error(f"{prefix}: actual_time_seconds is required in the master ledger")
@@ -212,7 +213,7 @@ def validate_controlled(path: Path, report: Report) -> None:
 
         runtime_raw = (row.get("actual_time_seconds") or "").strip()
         runtime = numeric(runtime_raw)
-        if runtime is None or runtime <= 0:
+        if runtime is None or not math.isfinite(runtime) or runtime <= 0:
             report.error(f"{prefix}: actual_time_seconds must be a positive number")
 
 
