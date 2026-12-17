@@ -98,3 +98,9 @@ The production ledger was further extended with `machine_source` and `material_s
 so machine identity and material/thickness provenance can be recorded independently.
 The eight new observations have user-confirmed machine identity from the filename
 convention, but filename-derived material metadata remains unverified.
+
+
+Added `tools/append_production_runtime_observations.py` as a dry-run-first append
+utility. It validates incoming records, assigns the next available JOB ID, rejects
+reused IDs and exact duplicate intake rows, and requires explicit `--apply` before
+modifying the master ledger. The original ledger remains append-only by workflow.
