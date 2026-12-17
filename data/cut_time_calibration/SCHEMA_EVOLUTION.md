@@ -141,8 +141,26 @@ and sufficiently represented. This is a research-only data-path change; no produ
 estimator coefficients were modified.
 
 
-The geometry feature ledger now contains 22 rows for JOB-0007 through JOB-0014 and
-JOB-0016 through JOB-0029. Exact source SVG checksums were added to the production
-ledger for the previously un-hashed rows, with archive provenance recorded. JOB-0001
-through JOB-0006 and JOB-0015 remain without versioned geometry features because the
-matching source assets are unavailable or not yet linked with verified identity.
+The geometry feature ledger now contains 44 rows across two extraction versions for
+22 production jobs: JOB-0007 through JOB-0014 and JOB-0016 through JOB-0029. Exact
+source SVG checksums were added to the production ledger for previously un-hashed
+rows, with archive provenance recorded. JOB-0001 through JOB-0006 and JOB-0015
+remain without versioned geometry features because the matching source assets are
+unavailable or not yet linked with verified identity.
+
+
+## 2026-12-17 inline SVG style precedence correction
+
+A source audit found paths whose inline `style` declarations overrode stale
+presentation attributes. The first extraction version had read the presentation
+attributes directly, misclassifying one blue cut path as black fill in the affected
+SVGs. The corrected extractor now resolves inline path `stroke` and `fill`
+declarations before classification and includes those effective values in the
+geometry fingerprint. It also checks that physical width and height scales agree.
+
+Added a second 22-row feature set at
+`laserprep-svg-path-v2.2-relative-mm.2`. The original .1 rows are retained but
+marked `superseded_style_precedence`, so the evaluator excludes them. The .2
+version is the active full-coverage dataset. This correction changes blue cut path
+counts/lengths and removes the spurious black-fill area for the affected jobs; it
+does not change measured runtimes or production observations.
