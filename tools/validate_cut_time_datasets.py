@@ -315,6 +315,8 @@ def main() -> int:
     validate_production(args.master, report)
     if not args.skip_controlled:
         validate_controlled(args.controlled, report)
+    if not args.skip_geometry:
+        validate_geometry(args.geometry, args.master, report)
     if args.intake:
         validate_production(args.intake, report, intake=True)
 
