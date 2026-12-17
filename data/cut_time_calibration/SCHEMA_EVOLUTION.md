@@ -13,7 +13,7 @@ The CSV schema is evolving as the experiment grows.
 
 ## Planned improvements
 
-1. Split Optim. Vectors and JcT Courbes into independent columns for production records.
+1. [Completed 2026-12-17] Add independent `optim_vectors` and `jct_curves` columns for new production records; retain the legacy `optimisation` field.
 2. Explicitly record laser speed setting (percentage) for controlled tests.
 3. Record profile power/speed values and profile revision where relevant.
 4. Clarify fill engraving direction, scan strategy, and other fill settings.
@@ -21,3 +21,12 @@ The CSV schema is evolving as the experiment grows.
 6. Archive source spreadsheet and raw files with the normalized data.
 
 Changes should be reviewed against existing records before applying a migration.
+
+## 2026-12-17 additive migration
+
+Added the following columns to the end of `production_jobs_master.csv`:
+`optim_vectors`, `jct_curves`, `observation_group_id`, `source_svg_sha256`,
+`measurement_method`, and `quality_status`. Existing rows and legacy columns are
+preserved; unknown historical values remain blank. Full-file SVG experiments now have
+a separate archive under `experiments/`, with baseline production rows referenced by
+stable job IDs.
