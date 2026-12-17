@@ -99,6 +99,8 @@ def geometry_group(row, filename, index):
     base = Path(filename).name
     if base in KNOWN_SAME_GEOMETRY:
         return "group:" + KNOWN_SAME_GEOMETRY[base], "verified_manual_geometry_pair"
+    if base:
+        return "filename:" + base, "same_filename_provisional_group"
     return "unassigned_row:" + str(index), "no_geometry_group_key"
 
 
@@ -216,6 +218,7 @@ def audit_rows(rows):
             "A file SHA-256 identifies a document, not necessarily its vector geometry.",
             "lcf_joint_curves_raw is deliberately not treated as a JcT toggle; it is a raw geometry/feature field, not an explicit condition label.",
             "Only the explicitly documented SAME-GEOMETRY-OPT-001 filename pair is grouped by verified path geometry when hashes differ.",
+            "Rows sharing an exact filename are provisionally grouped when no stronger key exists; verify that filenames were not reused for different source geometry.",
             "Other geometry variants require a supplied observation_group_id/geometry_group_id or canonical geometry fingerprint.",
             "This audit does not fit, select, or validate an estimator.",
         ],
