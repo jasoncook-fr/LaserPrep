@@ -2,6 +2,17 @@
 
 This directory is the persistent calibration ledger for developing a practical cutting-time estimator for the LaserPrep workflow and the 60W and 100W CO2 laser cutters.
 
+## Data pipeline and future observations
+
+See [DATA_PIPELINE.md](DATA_PIPELINE.md) for the authoritative source-data map, current estimator-input audit, SVG intake procedure, validation commands, provenance rules, and model-promotion workflow. New production runs should enter through [intake/](intake/); preserve exact SVGs in [source_svgs/](source_svgs/) whenever possible. The production ledger is append-only in practice: one row per actual machine execution, with stable IDs and source checksums. New observations do not automatically change estimator coefficients.
+
+Validate the ledgers before analysis:
+
+```bash
+python tools/validate_cut_time_datasets.py
+python tools/validate_cut_time_datasets.py --intake path/to/intake.csv
+```
+
 ## Dataset streams
 
 - **Production jobs**: real SVG jobs with measured runtime and LaserPrep geometry metrics when available. Stored in `production_jobs_master.csv`.
