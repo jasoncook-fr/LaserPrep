@@ -146,3 +146,20 @@ Outputs are written to `data/machine_cycle_calibration/real_job_rate_diagnostics
 - `job_diagnostics.csv`: per-job cut/vector lengths, segment density, and complete-cycle ratios.
 
 The analysis uses the same eligible 17 complete vector-only jobs. Seconds per kilometre are **whole-cycle descriptive ratios**, not physical cutting or vector speeds; the runtime includes both blue cutting and green vector work. Condition groups are small and uneven, so this is a diagnostic only. It does not select a model or change production estimation.
+
+### Experimental additive runtime decomposition
+
+Compare a deliberately simple additive candidate against the existing job-level ridge baseline:
+
+```bash
+python tools/compare_decomposed_runtime_models.py /path/to/batch_runtime_summary.csv
+```
+
+The candidate models complete-cycle duration as separate cut-length and vector-length contributions, plus a regularized adjustment for the four valid paired machine/OPT conditions (60W/100W × JcT ON/OFF). The condition labels represent the paired OPT/JcT states; they are not independent settings.
+
+Outputs are written to `data/machine_cycle_calibration/decomposition_comparison/`:
+
+- `metrics.json`: same-fold leave-one-job-out and leave-one-condition-out scores for the baseline and additive candidate, plus full-data fitted terms.
+- `cross_validation_predictions.csv`: individual held-out predictions for both models.
+
+All variants use fixed ridge alpha 1.0. The cut/vector coefficients are empirical complete-cycle contributions, not physical laser-on speeds. Condition adjustments and the fitted intercept are observational terms, not independently measured machine overhead; they may absorb material, thickness, driver-profile and other job differences. The dataset has only 17 eligible jobs across three observed conditions, so this is exploratory. No candidate is automatically selected and production estimation is unchanged.
