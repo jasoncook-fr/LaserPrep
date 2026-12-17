@@ -78,12 +78,18 @@ def parse_colour(value):
 def unit_scale_to_mm(root):
     viewbox=root.attrib.get("viewBox","").replace(","," ").split()
     if len(viewbox)!=4: return None
-    view_width=float(viewbox[2])
-    match=re.fullmatch(r"\s*([0-9.eE+-]+)\s*(mm|cm|in|pt|px)?\s*",root.attrib.get("width",""))
-    if not match or view_width==0: return None
-    value=float(match.group(1)); unit=match.group(2) or "user"
+    view_width,view_height=float(viewbox[2]),float(viewbox[3])
     factors={"mm":1.0,"cm":10.0,"in":25.4,"pt":25.4/72.0,"px":25.4/96.0}
-    return value*factors[unit]/view_width if unit in factors else None
+    scales=[]
+    for attribute,view_size in (("width",view_width),("height",view_height)):
+        match=re.fullmatch(r"\s*([0-9.eE+-]+)\s*(mm|cm|in|pt|px)?\s*",root.attrib.get(attribute,""))
+        if not match or view_size==0: return None
+        value=float(match.group(1)); unit=match.group(2) or "user"
+        if unit not in factors: return None
+        scales.append(value*factors[unit]/view_size)
+    if not math.isclose(scales[0],scales[1],rel_tol=1e-7,abs_tol=1e-9):
+        return None
+    return scales[0]
 
 def extract(data,job,filename,stamp,version):
     root=ET.fromstring(data)
@@ -91,7 +97,20 @@ def extract(data,job,filename,stamp,version):
     if scale is None: raise ValueError(f"{filename}: cannot establish mm scale from root width/viewBox")
     if any(element.attrib.get("transform") for element in root.iter()):
         raise ValueError(f"{filename}: transform detected; extractor currently requires transform-free final SVG")
-    elements=[e for e in root.iter() if e.tag.split("}")[-1]=="path" and e.attrib.get("d","").strip()]
+    if any(element.attrib.get("clip-path") for element in root.iter()):
+        raise ValueError(f"{filename}: clipping detected; resolve clipping before geometry extraction")
+    parent_map={child:parent for parent in root.iter() for child in parent}
+    def inside_definition(element):
+        parent=parent_map.get(element)
+        while parent is not None:
+            if parent.tag.split("}")[-1] in ("defs","clipPath"):
+                return True
+            parent=parent_map.get(parent)
+        return False
+    elements=[e for e in root.iter() if e.tag.split("}")[-1]=="path"
+              and e.attrib.get("d","").strip() and not inside_definition(e)]
+    if any(element.attrib.get("style") or element.attrib.get("class") for element in elements):
+        raise ValueError(f"{filename}: CSS style/class attributes are unsupported; use explicit path stroke/fill attributes")
     signature=[(e.attrib.get("stroke",""),e.attrib.get("fill",""),e.attrib["d"].strip()) for e in elements]
     fingerprint_data=json.dumps({"viewBox":root.attrib.get("viewBox",""),"scale_to_mm":scale,"paths":signature},separators=(",",":"),ensure_ascii=False).encode()
     fingerprint=hashlib.sha256(fingerprint_data).hexdigest()
@@ -167,7 +186,9 @@ def main():
                 data=source.read_bytes()
             digest=hashlib.sha256(data).hexdigest()
             expected=(job.get("source_svg_sha256") or "").strip().lower()
-            if expected and digest!=expected: raise ValueError(f"{job['job_id']}: source SVG SHA-256 mismatch")
+            if not expected:
+                raise ValueError(f"{job['job_id']}: production ledger has no source_svg_sha256; record the source checksum before extracting geometry")
+            if digest!=expected: raise ValueError(f"{job['job_id']}: source SVG SHA-256 mismatch")
             key=(job["job_id"],args.geometry_version)
             if key in seen: raise ValueError(f"{job['job_id']}: extraction version already exists")
             extracted.append(extract(data,job,filename,stamp,args.geometry_version)); seen.add(key)
