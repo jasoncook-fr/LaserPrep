@@ -16,8 +16,8 @@ python tools/append_production_runtime_observations.py path/to/intake.csv
 python tools/append_production_runtime_observations.py path/to/intake.csv --apply
 
 # Extract versioned geometry from exact SVGs (dry-run first):
-python tools/extract_production_job_geometry.py --archive /path/to/forAnalysis.zip --job-id JOB-0022
-python tools/extract_production_job_geometry.py --archive /path/to/forAnalysis.zip --job-id JOB-0022 --apply
+python tools/extract_production_job_geometry.py --archive /path/to/new_source_archive.zip --job-id JOB-0030
+python tools/extract_production_job_geometry.py --archive /path/to/new_source_archive.zip --job-id JOB-0030 --apply
 
 # Run the research evaluator directly from the central ledgers:
 python tools/evaluate_runtime_v2.py
