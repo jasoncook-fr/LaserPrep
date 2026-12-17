@@ -124,10 +124,10 @@ def validate_production(path: Path, report: Report, *, intake: bool = False) -> 
                 hashes[sha].append(row)
 
         thickness = numeric(row.get("material_thickness_mm"))
-        if row.get("material_thickness_mm", "").strip() and thickness is None:
+        if (row.get("material_thickness_mm") or "").strip() and thickness is None:
             report.error(f"{prefix}: material_thickness_mm must be numeric")
         candidate_thickness = numeric(row.get("profile_candidate_thickness_mm"))
-        if row.get("profile_candidate_thickness_mm", "").strip() and candidate_thickness is None:
+        if (row.get("profile_candidate_thickness_mm") or "").strip() and candidate_thickness is None:
             report.error(f"{prefix}: profile_candidate_thickness_mm must be numeric")
 
         match_type = (row.get("profile_match_type") or "").strip().lower()
