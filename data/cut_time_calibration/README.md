@@ -38,7 +38,7 @@ Both streams are useful, but they are not interchangeable. Keep source, test con
 
 ## Files
 
-- `production_jobs_master.csv`
+- `production_jobs_master.csv`\n- `production_job_geometry_features.csv` (versioned derived geometry, keyed by job ID and extraction version)
 - `controlled_tests_master.csv`
 - `README.md`
 - `DATA_DICTIONARY.md`
