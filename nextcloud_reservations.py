@@ -11,6 +11,7 @@ a student actually books a slot.
 from __future__ import annotations
 
 import base64
+import json
 import ssl
 import xml.etree.ElementTree as ET
 
@@ -47,6 +48,27 @@ class ICalProperty:
     name: str
     params: dict[str, str]
     value: str
+
+
+@dataclass(frozen=True)
+class AppointmentConfiguration:
+    """A Nextcloud appointment configuration available to LaserPrep.
+
+    The booking token is retained for later link construction but excluded
+    from the default representation to avoid accidental disclosure.
+    """
+
+    config_id: int
+    name: str
+    length_seconds: int
+    increment_seconds: int
+    target_calendar_uri: str
+    visibility: str
+    token: str = field(repr=False)
+
+    @property
+    def duration_minutes(self) -> float:
+        return self.length_seconds / 60
 
 
 @dataclass
@@ -432,6 +454,91 @@ class NextcloudReservations:
             events = [event for event in events if not event.is_cancelled]
 
         return sorted(events, key=lambda event: event.start)
+
+    def get_appointment_configurations(
+        self,
+        refresh: bool = True,
+    ) -> list[AppointmentConfiguration]:
+        """Read appointment configurations from the Calendar app.
+
+        This uses Calendar's version-specific JSON endpoint. It is read-only:
+        it does not create, update, or delete configurations or bookings.
+        Booking tokens are kept in memory for future booking-link generation
+        and are excluded from object representations.
+        """
+        url = f"{self.base_url}/apps/calendar/v1/appointment_configs"
+        request = Request(
+            url,
+            headers={
+                **self._headers(content_type="application/json"),
+                "Accept": "application/json",
+            },
+            method="GET",
+        )
+        try:
+            with urlopen(
+                request,
+                context=self.ssl_context,
+                timeout=self.timeout,
+            ) as response:
+                payload = response.read()
+        except HTTPError as error:
+            raise RuntimeError(
+                f"Nextcloud appointment configuration lookup failed: HTTP {error.code}"
+            ) from None
+        except URLError as error:
+            raise RuntimeError(
+                f"Could not connect to Nextcloud: {error.reason}"
+            ) from None
+
+        try:
+            result = json.loads(payload.decode("utf-8"))
+        except (UnicodeDecodeError, json.JSONDecodeError) as error:
+            raise RuntimeError(
+                "Nextcloud returned an invalid appointment configuration response"
+            ) from error
+
+        if not isinstance(result, dict) or result.get("status") != "success":
+            raise RuntimeError("Nextcloud did not return a successful configuration response")
+
+        records = result.get("data")
+        if not isinstance(records, list):
+            raise RuntimeError("Nextcloud configuration response has no data list")
+
+        configurations: list[AppointmentConfiguration] = []
+        for record in records:
+            if not isinstance(record, dict):
+                raise RuntimeError("Nextcloud returned an invalid configuration entry")
+            try:
+                config = AppointmentConfiguration(
+                    config_id=int(record["id"]),
+                    name=str(record["name"]),
+                    length_seconds=int(record["length"]),
+                    increment_seconds=int(record["increment"]),
+                    target_calendar_uri=str(record["targetCalendarUri"]),
+                    visibility=str(record["visibility"]),
+                    token=str(record["token"]),
+                )
+            except (KeyError, TypeError, ValueError) as error:
+                raise RuntimeError(
+                    "Nextcloud returned a configuration with missing or invalid fields"
+                ) from error
+
+            if (
+                config.config_id <= 0
+                or not config.name
+                or config.length_seconds <= 0
+                or config.increment_seconds <= 0
+                or not config.target_calendar_uri
+                or not config.token
+            ):
+                raise RuntimeError("Nextcloud returned an incomplete appointment configuration")
+            configurations.append(config)
+
+        return sorted(
+            configurations,
+            key=lambda item: (item.length_seconds, item.name.casefold()),
+        )
 
     def find_available_slots(
         self,
