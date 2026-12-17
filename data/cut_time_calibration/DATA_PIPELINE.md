@@ -60,7 +60,7 @@ This is an implementation audit, not a recommendation to trust every current coe
   `production_job_geometry_features.csv` directly, joining by `job_id` and
   verifying the exact source SVG checksum.
 - The evaluator selects one geometry extraction version per run; it does not mix
-  parser versions. It derives cut length from blue straight + curve length and
+  parser versions. If coverage ties, it chooses the most recently extracted version. It derives cut length from blue straight + curve length and
   vector length from green + red + black-stroke length.
 - Repeated geometry is held out as a group. The evaluator builds connected
   components from both explicit `observation_group_id` values and exact ordered-path
@@ -185,8 +185,18 @@ filename-matched SVGs in the supplied `forAnalysis.zip`, plus the separately
 uploaded 8m53 SVG used by JOB-0019 through JOB-0021. Every feature row has a
 matching SHA-256 in the production ledger.
 
-Extraction version:
-`laserprep-svg-path-v2.2-relative-mm.1`
+The ledger retains two extraction versions: 22 historical rows at
+`laserprep-svg-path-v2.2-relative-mm.2` and 22 corrected rows at
+`laserprep-svg-path-v2.2-relative-mm.2` (44 feature rows total). Version .1 is
+marked `superseded_style_precedence`; the evaluator selects .2 by its later
+extraction timestamp. Version .2 applies inline SVG style precedence when resolving
+stroke/fill, and verifies matching physical scales from both root width and height.
+
+A style audit found one path in several SVGs whose inline style overrode stale
+presentation attributes. Version .1 treated it as black fill; version .2 correctly
+classifies it as blue cutting geometry. The affected records now have 903 blue cut
+paths and no black-filled path for that feature. The older calculations remain in
+the ledger for audit but are excluded from model fitting.
 
 The 22 observations form 16 geometry groups:
 - JOB-0019, JOB-0020, JOB-0021, JOB-0022, JOB-0026 and JOB-0027 share one exact
@@ -217,13 +227,12 @@ geometry-group-out validation.
 
 | Candidate | n | MAE | RMSE | Bias |
 |---|---:|---:|---:|---:|
-| Distance (blue cut + vector length) | 22 | 321.8 s | 411.9 s | +0.9 s |
-| Geometry (distance + total segments) | 22 | 303.2 s | 396.9 s | +31.9 s |
+| Distance (blue cut + vector length) | 22 | 321.1 s | 411.6 s | +1.4 s |
+| Geometry (distance + total segments) | 22 | 305.4 s | 398.6 s | +32.9 s |
 
 The segment-count extension modestly improves aggregate error in this small cohort,
-but individual residuals remain large. It also produces a zero-second prediction
-for one real job after negative regression output is clamped, which is a clear
-failure signal. The condition model is skipped because the three confirmed JcT
+but individual residuals remain large. It also produces a zero-second prediction for JOB-0017 (actual 624 s) after
+negative regression output is clamped, which is a clear failure signal. The condition model is skipped because the three confirmed JcT
 observations represent only one geometry group. These results are exploratory;
 no coefficients are promoted to the booking estimator.
 
