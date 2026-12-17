@@ -34,6 +34,15 @@ DEBUG = True
 # Read dynamically by the reservation duration calculation.
 RESERVATION_SESSION_OVERHEAD_MINUTES = 23
 
+# Explicit mapping from LaserPrep machine identifiers to the
+# Nextcloud calendar URI used by that machine's appointment configs.
+# Appointment configurations are selected only from the matching calendar,
+# preventing a booking link for the wrong laser.
+RESERVATION_MACHINE_CALENDARS = {
+    "100W": "laserprep-test",
+    "60W": "60w-laser",
+}
+
 # ============================================================
 # LARGE LASER
 # ============================================================
