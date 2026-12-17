@@ -49,7 +49,8 @@ class ReservationPreviewMainTests(unittest.TestCase):
         self.assertEqual(result, 0)
         calculate.assert_called_once_with(2220.0)
         output = "\n".join(
-            str(call.args[0]) for call in mocked_print.call_args_list
+            str(call.args[0]) if call.args else ""
+            for call in mocked_print.call_args_list
         )
         self.assertIn("Required session including overhead: 60 minutes", output)
         self.assertIn("Selected appointment: 60 minute session", output)
