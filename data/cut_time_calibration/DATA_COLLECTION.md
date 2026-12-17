@@ -32,3 +32,17 @@ Material labels should include type and thickness. Profiles should be identified
 ## Quality flags
 
 Use notes or a future explicit quality field to distinguish verified, provisional, incomplete and suspect observations. Do not delete questionable data without preserving its provenance.
+
+## Additional provenance fields
+
+For each new production observation, record Optim. Vectors and JcT Courbes separately
+as ON/OFF/unknown. Record the exact LCF filename, material and thickness, and the
+SHA-256 checksum of the exact SVG file when available. Use a shared observation-group
+ID when multiple runs use the same source geometry under different settings.
+
+For full-file geometry experiments, create a dedicated record under
+`experiments/`. Cross-reference baseline production runs by `job_id`; do not
+duplicate them as additional production observations. Record derived-file checksums,
+transformation/tolerance, all held-constant settings, and actual machine execution
+times. Keep experimental variants out of production-job validation folds unless the
+validation design explicitly groups all variants of the same source geometry.
