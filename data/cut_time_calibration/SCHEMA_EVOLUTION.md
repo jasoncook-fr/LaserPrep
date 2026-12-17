@@ -46,3 +46,18 @@ The production ledger was normalized to a consistent 29-column shape:
 
 No measured runtime was changed. The original observation values and explanatory
 notes were retained. All production-ledger rows now have the same number of columns.
+
+
+## 2026-12-17 same-geometry optimization experiment
+
+Added experiment `SAME-GEOMETRY-OPT-001` under `experiments/`. Two non-byte-identical
+SVG documents were directly compared: their 96 ordered path elements, path data,
+path attributes and styling match; document/viewport metadata differs. The operator
+confirmed both machine runs used the same 60W Carton bois 1mm LCF profile and that
+power, speed and PPI were unchanged. Optim. Vectors was ON for the 298-second run
+and OFF for the 1,072-second run.
+
+Both observations share `geometry_group_id=SAME-GEOMETRY-OPT-001`. Group-aware
+validation must hold them out together; do not allow one run into training while
+the other is tested. This is a dedicated controlled comparison, not a universal
+optimization coefficient and not two independent geometries.
