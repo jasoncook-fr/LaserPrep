@@ -12,6 +12,7 @@ from __future__ import annotations
 import argparse
 import csv
 import re
+import stat
 import sys
 import tempfile
 from pathlib import Path
@@ -73,6 +74,15 @@ def main() -> int:
         for row in master_rows
         if (row.get("job_id") or "").strip()
     }
+    existing_fingerprints = {
+        (
+            (row.get("svg_filename") or "").strip(),
+            (row.get("source_svg_sha256") or "").strip().lower(),
+            (row.get("machine") or "").strip(),
+            (row.get("actual_time_seconds") or "").strip(),
+        )
+        for row in master_rows
+    }
     next_id = max(
         (int(match.group(1)) for value in existing_ids if (match := ID_RE.fullmatch(value))),
         default=0,
@@ -121,6 +131,12 @@ def main() -> int:
                 "same filename, SVG hash, machine and runtime"
             )
             return 1
+        if fingerprint in existing_fingerprints:
+            print(
+                f"WARNING: intake row {index} matches an existing observation "
+                "on filename, SVG hash, machine and runtime; verify that this "
+                "is a separate physical run before appending."
+            )
         fingerprints.add(fingerprint)
 
         prepared.append(row)
@@ -151,6 +167,8 @@ def main() -> int:
         writer.writerows(master_rows)
         writer.writerows(prepared)
 
+    original_mode = stat.S_IMODE(args.master.stat().st_mode) if args.master.exists() else 0o644
+    temp_path.chmod(original_mode)
     temp_path.replace(args.master)
     print(f"Appended {len(prepared)} observation(s) to {args.master}")
     return 0
