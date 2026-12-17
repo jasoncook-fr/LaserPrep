@@ -66,3 +66,17 @@ The workbook currently normalizes to 191 measured observations, 73 missing condi
 The documented correction at `same distance!N4` is applied only after verifying that the source formula evaluates to 907 seconds; the normalized observation is 1,625 seconds and carries an explicit correction note. The original workbook is never modified.
 
 All recorded durations are complete machine-cycle times, not laser-on times. No production estimator coefficients are changed by importing this workbook.
+
+
+## 2026-12-17: Bézier / Optim. Vectors experiment
+
+The full-file experiment `BEZIER-OPT-001` is archived in `experiments/`. It compares
+the original cubic-Bézier SVG and a 0.05 mm flattened variant under Optim. Vectors ON
+and OFF, with JcT Courbes ON and the 100W Carton gris 2mm LCF profile. All four
+durations are actual machine execution times. The original-file baselines are linked
+to production observations JOB-0020 and JOB-0021; the flattened variants remain
+experiment-only.
+
+The source filename's embedded 8m53 runtime was traced to a separate run using the
+Carton bois 2mm profile (JOB-0019). The Carton gris OPT_ON measurement is 14m23.
+Do not infer runtime or profile from the filename.
