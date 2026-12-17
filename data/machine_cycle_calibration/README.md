@@ -131,3 +131,18 @@ Outputs are written to `data/machine_cycle_calibration/feature_diagnostics/`:
 The diagnostic compares the current feature set against (1) separate total line and cubic segment counts, (2) cubic-segment fraction, and (3) material/thickness features on the subset where both metadata fields are known. Material/thickness comparisons use the same metadata-complete subset for baseline and extended models. All variants use a fixed ridge alpha of 1.0; this is a feature diagnostic, not hyperparameter tuning.
 
 The batch summary has only 17 eligible vector-only jobs across three observed machine conditions, with just two 60W OPT_OFF jobs and no 100W OPT_OFF jobs. Material and thickness are also sparse and unevenly represented. Treat cross-validation as exploratory. No feature variant is automatically promoted, no coefficients are changed, and production estimation remains untouched.
+
+### Real-job geometry/runtime rate diagnostic
+
+Run the descriptive analysis of complete-cycle runtime against operation lengths and segment density:
+
+```bash
+python tools/analyze_real_job_geometry_rates.py /path/to/batch_runtime_summary.csv
+```
+
+Outputs are written to `data/machine_cycle_calibration/real_job_rate_diagnostics/`:
+
+- `metrics.json`: overall geometry/runtime correlations, per-condition ratio summaries, and repeated-geometry comparisons.
+- `job_diagnostics.csv`: per-job cut/vector lengths, segment density, and complete-cycle ratios.
+
+The analysis uses the same eligible 17 complete vector-only jobs. Seconds per kilometre are **whole-cycle descriptive ratios**, not physical cutting or vector speeds; the runtime includes both blue cutting and green vector work. Condition groups are small and uneven, so this is a diagnostic only. It does not select a model or change production estimation.
