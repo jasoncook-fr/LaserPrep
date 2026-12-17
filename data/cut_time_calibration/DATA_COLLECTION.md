@@ -46,3 +46,24 @@ duplicate them as additional production observations. Record derived-file checks
 transformation/tolerance, all held-constant settings, and actual machine execution
 times. Keep experimental variants out of production-job validation folds unless the
 validation design explicitly groups all variants of the same source geometry.
+
+
+## Repeatable SVG intake (2026-12-17)
+
+Use `intake/production_job_intake_template.csv` for new production observations and
+follow `intake/README.md`. Preserve the exact source file in `source_svgs/` where
+possible, record its repository-relative path and SHA-256, and run
+`python tools/validate_cut_time_datasets.py --intake path/to/intake.csv` before
+promoting records to the master ledger.
+
+A production row represents one actual machine execution. Repeated runs of the same
+SVG are separate observations and should share an `observation_group_id` once their
+geometry relationship is confirmed.
+
+The actual loaded profile (`profile_filename`) must remain distinct from a
+catalogue-selected candidate (`profile_candidate_filename`). Record exact versus
+rounded-up matching explicitly. Unknown actual settings remain blank; filename
+markers are provenance hints, not automatic operator confirmation.
+
+See [DATA_PIPELINE.md](DATA_PIPELINE.md) for the full data flow and the current
+audit of which data sources the estimator scripts actually read.
