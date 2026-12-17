@@ -337,12 +337,29 @@ def main():
     result = run(args.batch_summary_csv, args.output_dir)
     print("JOB-LEVEL RUNTIME ERROR DIAGNOSTICS")
     print(f"Eligible vector-only jobs: {result['eligible_jobs']}")
-    print("\nModel / validation / n / shared >5min errors / shared >10min errors")
+    print("\nModel / validation / n / MAE s / RMSE s / bias s")
     for method in ("leave_one_job_out", "leave_one_condition_out"):
         for model in MODEL_NAMES:
             rows = [r for r in result["prediction_rows"]
                     if r["validation"] == method and r["model"] == model]
-            print(f"{model} / {method} / {len(rows)}")
+            errors = [r["error_s"] for r in rows]
+            if not errors:
+                continue
+            mae = sum(abs(e) for e in errors) / len(errors)
+            rmse = math.sqrt(sum(e * e for e in errors) / len(errors))
+            bias = sum(errors) / len(errors)
+            print(f"{model} / {method} / {len(rows)} / {mae:.1f} / "
+                  f"{rmse:.1f} / {bias:.1f}")
+
+    print("\nError-feature Spearman correlations (absolute error; exploratory)")
+    for model in MODEL_NAMES:
+        key = f"{model}__leave_one_job_out"
+        print(f"{model}:")
+        correlations = result["summaries"][key]["error_feature_spearman"]
+        for feature, values in correlations.items():
+            if values["spearman"] is not None:
+                print(f"  {feature}: rho={values['spearman']:.3f} (n={values['n']})")
+
     print("\nLargest shared-error jobs (leave-one-job-out):")
     loo = [r for r in result["difficult_jobs"]
            if r["validation"] == "leave_one_job_out"
