@@ -27,6 +27,14 @@ STUDENT_CLEANUP_DRY_RUN = False
 DEBUG = True
 
 # ============================================================
+# RESERVATION CONFIGURATION
+# ============================================================
+# Combined allowance for setup, material positioning, removal,
+# clearing the machine, and a safety buffer.
+# Read dynamically by the reservation duration calculation.
+RESERVATION_SESSION_OVERHEAD_MINUTES = 23
+
+# ============================================================
 # LARGE LASER
 # ============================================================
 LARGE_BED_WIDTH_MM = 1000.0
