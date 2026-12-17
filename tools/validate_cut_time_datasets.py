@@ -86,9 +86,10 @@ def numeric(value: str | None) -> float | None:
     if value is None or value.strip() == "":
         return None
     try:
-        return float(value)
+        parsed = float(value)
     except ValueError:
         return None
+    return parsed if math.isfinite(parsed) else None
 
 
 def validate_production(path: Path, report: Report, *, intake: bool = False) -> None:
@@ -160,7 +161,9 @@ def validate_production(path: Path, report: Report, *, intake: bool = False) -> 
         if match_type in {"exact", "rounded_up"}:
             if not (row.get("profile_candidate_filename") or "").strip():
                 report.error(f"{prefix}: a profile candidate filename is required for {match_type}")
-            if thickness is not None and candidate_thickness is not None:
+            if thickness is None or candidate_thickness is None:
+                report.error(f"{prefix}: requested and candidate profile thicknesses are required for {match_type}")
+            else:
                 if match_type == "exact" and abs(thickness - candidate_thickness) > 1e-9:
                     report.error(f"{prefix}: exact profile thickness does not equal requested thickness")
                 if match_type == "rounded_up" and candidate_thickness <= thickness:
