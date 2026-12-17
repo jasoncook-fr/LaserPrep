@@ -1,7 +1,7 @@
-"""Translate estimated machine runtime into a complete session duration.
+"""Translate estimated machine runtime into a complete booking duration.
 
-The operational overhead is read from config.py on every call so changes to
-RESERVATION_SESSION_OVERHEAD_MINUTES apply without restarting LaserPrep.
+Operational overhead is read from config.py on every calculation so changes
+to RESERVATION_SESSION_OVERHEAD_MINUTES apply without restarting LaserPrep.
 """
 
 from __future__ import annotations
@@ -9,16 +9,14 @@ from __future__ import annotations
 import importlib
 import math
 from numbers import Real
+from typing import Iterable
 
 
 def calculate_required_session_minutes(machine_runtime_seconds: Real) -> int:
     """Return machine runtime rounded up to minutes plus configured overhead.
 
     The configured overhead covers setup, material positioning, removal,
-    clearing the machine, and a safety buffer. This function deliberately
-    does not choose a Nextcloud appointment-duration tier; that policy can
-    be applied separately once the available appointment configurations
-    have been finalized.
+    clearing the machine, and a safety buffer.
     """
     if isinstance(machine_runtime_seconds, bool) or not isinstance(
         machine_runtime_seconds, Real
@@ -41,3 +39,42 @@ def calculate_required_session_minutes(machine_runtime_seconds: Real) -> int:
 
     runtime_minutes = math.ceil(machine_runtime_seconds / 60)
     return runtime_minutes + overhead
+
+
+def select_appointment_duration_minutes(
+    required_session_minutes: int,
+    appointment_durations: Iterable[int],
+) -> int:
+    """Choose the shortest configured appointment duration that fits.
+
+    appointment_durations must contain only durations for configurations
+    that actually exist and are enabled in Nextcloud. If no duration fits,
+    raise ValueError rather than silently under-booking the session.
+    """
+    if isinstance(required_session_minutes, bool) or not isinstance(
+        required_session_minutes, int
+    ):
+        raise TypeError("required_session_minutes must be an integer")
+    if required_session_minutes <= 0:
+        raise ValueError("required_session_minutes must be positive")
+
+    durations = list(appointment_durations)
+    if not durations:
+        raise ValueError("At least one appointment duration must be supplied")
+
+    for duration in durations:
+        if isinstance(duration, bool) or not isinstance(duration, int):
+            raise TypeError("Appointment durations must be integers")
+        if duration <= 0:
+            raise ValueError("Appointment durations must be positive")
+
+    fitting = [duration for duration in set(durations)
+               if duration >= required_session_minutes]
+    if not fitting:
+        longest = max(durations)
+        raise ValueError(
+            f"Required session ({required_session_minutes} min) exceeds "
+            f"the longest configured appointment ({longest} min)"
+        )
+
+    return min(fitting)
