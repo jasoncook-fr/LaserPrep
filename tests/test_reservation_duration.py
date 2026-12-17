@@ -69,28 +69,49 @@ class AppointmentConfigurationSelectionTests(unittest.TestCase):
             AppointmentConfiguration(3, "90 minute", 5400, 1800, "laserprep-test", "PRIVATE", "tok90"),
             AppointmentConfiguration(1, "30 minute", 1800, 1800, "laserprep-test", "PRIVATE", "tok30"),
             AppointmentConfiguration(2, "60 minute", 3600, 1800, "laserprep-test", "PRIVATE", "tok60"),
+            AppointmentConfiguration(4, "60W 30 minute", 1800, 1800, "60w-laser", "PRIVATE", "tok60w30"),
+            AppointmentConfiguration(5, "60W 60 minute", 3600, 1800, "60w-laser", "PRIVATE", "tok60w60"),
         ]
 
     def test_selects_shortest_real_configuration_that_fits(self):
-        selected = select_appointment_configuration(45, self.configurations)
+        selected = select_appointment_configuration(45, self.configurations, "laserprep-test")
         self.assertEqual(selected.config_id, 2)
         self.assertEqual(selected.name, "60 minute")
 
     def test_exact_duration_boundary_fits(self):
-        selected = select_appointment_configuration(30, self.configurations)
+        selected = select_appointment_configuration(30, self.configurations, "laserprep-test")
         self.assertEqual(selected.config_id, 1)
 
     def test_refuses_to_underbook(self):
         with self.assertRaisesRegex(ValueError, "exceeds the longest"):
-            select_appointment_configuration(91, self.configurations)
+            select_appointment_configuration(91, self.configurations, "laserprep-test")
 
     def test_rejects_empty_configuration_list(self):
         with self.assertRaisesRegex(ValueError, "No Nextcloud"):
-            select_appointment_configuration(30, [])
+            select_appointment_configuration(30, [], "laserprep-test")
 
     def test_rejects_invalid_required_duration(self):
         with self.assertRaises(TypeError):
-            select_appointment_configuration(30.5, self.configurations)
+            select_appointment_configuration(30.5, self.configurations, "laserprep-test")
+
+    def test_selects_only_from_requested_machine_calendar(self):
+        selected = select_appointment_configuration(
+            45, self.configurations, "60w-laser"
+        )
+        self.assertEqual(selected.config_id, 5)
+        self.assertEqual(selected.name, "60W 60 minute")
+
+    def test_does_not_fall_back_to_other_machine_calendar(self):
+        with self.assertRaisesRegex(LookupError, "No Nextcloud appointment"):
+            select_appointment_configuration(
+                30, self.configurations, "unknown-machine-calendar"
+            )
+
+    def test_reports_longest_duration_for_selected_machine_only(self):
+        with self.assertRaisesRegex(ValueError, "longest configured appointment.*60 min"):
+            select_appointment_configuration(
+                91, self.configurations, "60w-laser"
+            )
 
 
 class AppointmentDurationTierTests(unittest.TestCase):
