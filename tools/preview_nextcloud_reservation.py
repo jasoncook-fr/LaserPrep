@@ -63,7 +63,13 @@ def main() -> int:
     try:
         current_config = importlib.reload(config)
         machine_calendars = current_config.RESERVATION_MACHINE_CALENDARS
+        machine_calendar_names = getattr(
+            current_config, "RESERVATION_MACHINE_CALENDAR_NAMES", {}
+        )
         target_calendar_uri = machine_calendars.get(args.machine)
+        target_calendar_name = machine_calendar_names.get(
+            args.machine, target_calendar_uri
+        )
         if not target_calendar_uri:
             raise LookupError(
                 f"No Nextcloud calendar is configured for machine {args.machine}"
@@ -88,7 +94,8 @@ def main() -> int:
     print(f"Required session including overhead: {required_minutes} minutes")
     print(f"Selected appointment: {selected.name}")
     print(f"Appointment duration: {selected.duration_minutes:g} minutes")
-    print(f"Target calendar: {selected.target_calendar_uri}")
+    print(f"Target calendar: {target_calendar_name}")
+    print(f"Calendar URI: {selected.target_calendar_uri}")
     print()
     print("Booking URL (treat this link as private):")
     print(selected.get_booking_url(client.base_url))
