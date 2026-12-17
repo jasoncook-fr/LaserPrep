@@ -21,7 +21,8 @@ Do not mix these layers or overwrite measured observations with derived values.
 
 | Data | Repository location | Meaning |
 |---|---|---|
-| Real machine runs | `data/cut_time_calibration/production_jobs_master.csv` | One row per actual production execution. Repeated runs of identical geometry remain separate rows. |\n| Derived SVG geometry | `data/cut_time_calibration/production_job_geometry_features.csv` | One row per job and geometry-extraction version. Keeps re-extractions separate from measured runtime records. |
+| Real machine runs | `data/cut_time_calibration/production_jobs_master.csv` | One row per actual production execution. Repeated runs of identical geometry remain separate rows. |
+| Derived SVG geometry | `data/cut_time_calibration/production_job_geometry_features.csv` | One row per job and geometry-extraction version. Re-extractions remain separate from measured runtime records. |
 | Controlled tests | `data/cut_time_calibration/controlled_tests_master.csv` | Deliberately designed tests; retain their test group and quality caveats. |
 | Original SVG assets | `data/cut_time_calibration/source_svgs/` | Exact SVG files used for geometry extraction or machine execution. Preserve the file bytes. |
 | Machine LCF profiles | `data/cut_time_calibration/lcf_files/{60W,100W}/` | Versioned profile source files. |
@@ -84,16 +85,18 @@ Follow this workflow for every new batch.
 Start from `intake/production_job_intake_template.csv`. A separate machine run is a separate observation, even if the SVG is identical to another run.
 
 Required before a row is promoted to the master ledger:
-- unique job ID;
-- source SVG filename and SHA-256, if the SVG is available;
-- machine;
-- actual elapsed machine runtime in seconds;
-- runtime measurement method and provenance;
-- quality status.
+- unique job ID (the append tool can assign it);
+- source SVG filename and SHA-256;
+- machine and source of machine metadata;
+- actual elapsed machine runtime in seconds and its source;
+- measurement method and quality status;
+- explicit provenance for material, settings and geometry, including `unknown` or `pending` where necessary.
 
 Do not calculate runtime from the filename. A filename duration may be used only when the operator confirms it represents the actual runtime. Record that confirmation in `runtime_source` and notes.
 
-### 3. Record settings without conflating them
+Machine and material metadata have separate provenance fields. A confirmed machine identity does not automatically confirm the material or thickness parsed from the same filename.
+
+### 3. Record settings and profiles without conflating them
 
 - `optim_vectors` and `jct_curves` are separate manual machine settings.
 - Record each setting only when confirmed; otherwise leave it blank.
@@ -104,14 +107,16 @@ Do not calculate runtime from the filename. A filename duration may be used only
 - If no exact LCF thickness exists, use the next available thickness above the requested thickness within the same machine and material family. Record `rounded_up`; never silently round down or switch machine/material family.
 - Only LCF `Power` and `Speed` are relevant to this analysis. Do not treat LCF JointCurves or VectorOptimization values as actual operator settings.
 
-### 4. Extract geometry from the correct file
+### 4. Extract and version geometry
 
 - Prefer the exact final LaserPrep SVG used for the run.
-- Record `geometry_source` as `final_laserprep_svg`, `raw_svg`, `pdf_vector`, or another explicit source.\n- Store extracted features in `production_job_geometry_features.csv`, keyed by `job_id`, exact SVG checksum and `geometry_extraction_version`. Do not overwrite the actual runtime ledger when geometry extraction is improved. A new parser version creates a new feature row for the same job.
+- Record `geometry_source` as `final_laserprep_svg`, `raw_svg`, `pdf_vector`, or another explicit source.
+- Store extracted features in `production_job_geometry_features.csv`, keyed by `job_id`, exact SVG checksum and `geometry_extraction_version`.
+- Do not overwrite the actual runtime ledger when geometry extraction is improved. A new parser version creates a new feature row for the same job.
 - Keep extraction method/version and warnings with derived outputs.
 - Do not put approximate/raw-SVG measurements into fields that imply final LaserPrep geometry.
 - Keep cut length, vector engraving length, filled area, path/segment counts and other features distinct by operation.
-- Geometry extraction can be repeated as the parser improves; retain the extraction version and do not overwrite the actual runtime.
+- Geometry extraction can be repeated as the parser improves; retain each version so its effect on model performance can be evaluated.
 
 ### 5. Group related observations
 
@@ -126,10 +131,19 @@ Run:
 
 ```bash
 python tools/validate_cut_time_datasets.py
-python tools/validate_cut_time_datasets.py --intake path/to/your_intake.csv
+python tools/validate_cut_time_datasets.py --intake path/to/intake.csv
+python tools/append_production_runtime_observations.py path/to/intake.csv
 ```
 
-Resolve errors before adding intake rows to the master. Assign the next unused `JOB-####` IDs; never recycle IDs. Append observations; do not replace old measured times with estimates.
+The append tool is dry-run by default. Review the proposed IDs and records, then use `--apply` to write the append:
+
+```bash
+python tools/append_production_runtime_observations.py path/to/intake.csv --apply
+```
+
+The tool checks the intake against the master schema, requires runtime and provenance fields, assigns the next unused `JOB-####` IDs when blank, rejects reused IDs and exact duplicate intake rows, and appends without replacing earlier observations. Resolve errors before applying. Never recycle IDs or replace measured times with estimates.
+
+The default validator checks the production ledger, controlled-test ledger and geometry feature ledger. It verifies geometry foreign keys and checksums, duplicate job/version pairs, and non-negative numeric feature values. Use `--skip-geometry` or `--skip-controlled` only when intentionally validating a subset.
 
 ## How new observations may improve formulas
 
@@ -144,7 +158,7 @@ Resolve errors before adding intake rows to the master. Assign the next unused `
 
 ## Current eight added observations
 
-Eight user-confirmed machine runtimes have been appended as JOB-0022 through JOB-0029 in the production ledger. Their SVG checksums and filename-derived machine/material/thickness metadata are recorded. Geometry remains pending. Actual loaded LCF profiles and the two manual settings remain unconfirmed; candidate LCF matches are explicitly marked as catalogue candidates only.
+Eight user-confirmed machine runtimes have been appended as JOB-0022 through JOB-0029 in the production ledger. Their actual runtimes and source SVG checksums are recorded. Machine identity is confirmed from the filename convention; material family and thickness remain filename-derived and unverified. Geometry remains pending. Actual loaded LCF profiles and the two manual settings remain unconfirmed; candidate LCF matches are explicitly marked as catalogue candidates only.
 
 The uploaded `forAnalysis.zip` itself has not yet been committed as an archive. The checksums identify the eight supplied SVG files, but geometry extraction must wait until the source files are available in the repository or supplied again.
 
