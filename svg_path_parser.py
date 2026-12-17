@@ -1,12 +1,9 @@
 """
 LaserPrep SVG Path Parser
-Version 2.1 (Z experiment)
+Version 2.2
 
-Changes
--------
-* Explicitly emits the closing segment for every Z command.
-* Keeps one SVG <path> as one VectorPath.
-* Preserves compound paths.
+Supports absolute and relative M/L/H/V/C/Z commands. Unsupported SVG
+commands are reported explicitly rather than silently skipped.
 """
 
 from __future__ import annotations
@@ -17,19 +14,23 @@ from drawing import Point, Line, Bezier
 from vector_path import VectorPath
 
 TOKEN_RE = re.compile(
-    r"[MLHVCZ]|[-+]?(?:\d*\.\d+|\d+)(?:[eE][-+]?\d+)?"
+    r"[A-Za-z]|[-+]?(?:\d*\.\d+|\d+)(?:[eE][-+]?\d+)?"
 )
-
-COMMANDS = {"M", "L", "H", "V", "C", "Z"}
+COMMANDS = {"M", "L", "H", "V", "C", "Z",
+            "m", "l", "h", "v", "c", "z"}
 
 
 def tokenize(path_data: str):
     tokens = []
-    for t in TOKEN_RE.findall(path_data):
-        if t in COMMANDS:
-            tokens.append(t)
+    for token in TOKEN_RE.findall(path_data):
+        if token.isalpha():
+            if token not in COMMANDS:
+                raise NotImplementedError(
+                    f"Unsupported SVG command: {token}"
+                )
+            tokens.append(token)
         else:
-            tokens.append(float(t))
+            tokens.append(float(token))
     return tokens
 
 
@@ -39,24 +40,19 @@ def parse_svg_path(
     stroke_width=0.01,
     transform=None,
 ):
-
     tokens = tokenize(path_data)
-
     path = VectorPath()
     path.transform = transform
 
     current = None
     contour_start = None
     last_cmd = None
-
     i = 0
 
     while i < len(tokens):
-
-        tok = tokens[i]
-
-        if isinstance(tok, str):
-            cmd = tok
+        token = tokens[i]
+        if isinstance(token, str):
+            cmd = token
             last_cmd = cmd
             i += 1
         else:
@@ -64,118 +60,74 @@ def parse_svg_path(
                 raise RuntimeError("Path starts with coordinates.")
             cmd = last_cmd
 
-        #
-        # Move
-        #
-        if cmd == "M":
+        upper = cmd.upper()
+        relative = cmd.islower()
 
-            x = tokens[i]
-            y = tokens[i + 1]
+        if upper == "M":
+            x, y = tokens[i], tokens[i + 1]
             i += 2
-
+            if relative and current is not None:
+                x += current.x
+                y += current.y
             current = Point(x, y)
             contour_start = Point(x, y)
+            # Subsequent coordinate pairs after M/m are L/l.
+            last_cmd = "l" if relative else "L"
 
-            last_cmd = "L"
-
-        #
-        # Line
-        #
-        elif cmd == "L":
-
+        elif upper == "L":
             while i < len(tokens) and not isinstance(tokens[i], str):
-
-                end = Point(tokens[i], tokens[i + 1])
+                x, y = tokens[i], tokens[i + 1]
                 i += 2
-
-                path.add(
-                    Line(
-                        current,
-                        end,
-                        stroke_color,
-                        stroke_width,
-                    )
-                )
-
+                if relative:
+                    x += current.x
+                    y += current.y
+                end = Point(x, y)
+                path.add(Line(current, end, stroke_color, stroke_width))
                 current = end
 
-        #
-        # Horizontal
-        #
-        elif cmd == "H":
-
+        elif upper == "H":
             while i < len(tokens) and not isinstance(tokens[i], str):
-
-                end = Point(tokens[i], current.y)
+                x = tokens[i]
                 i += 1
-
-                path.add(
-                    Line(
-                        current,
-                        end,
-                        stroke_color,
-                        stroke_width,
-                    )
-                )
-
+                if relative:
+                    x += current.x
+                end = Point(x, current.y)
+                path.add(Line(current, end, stroke_color, stroke_width))
                 current = end
 
-        #
-        # Vertical
-        #
-        elif cmd == "V":
-
+        elif upper == "V":
             while i < len(tokens) and not isinstance(tokens[i], str):
-
-                end = Point(current.x, tokens[i])
+                y = tokens[i]
                 i += 1
-
-                path.add(
-                    Line(
-                        current,
-                        end,
-                        stroke_color,
-                        stroke_width,
-                    )
-                )
-
+                if relative:
+                    y += current.y
+                end = Point(current.x, y)
+                path.add(Line(current, end, stroke_color, stroke_width))
                 current = end
 
-        #
-        # Cubic Bézier
-        #
-        elif cmd == "C":
-
+        elif upper == "C":
             while i < len(tokens) and not isinstance(tokens[i], str):
-
-                c1 = Point(tokens[i], tokens[i + 1])
-                c2 = Point(tokens[i + 2], tokens[i + 3])
-                end = Point(tokens[i + 4], tokens[i + 5])
+                x1, y1, x2, y2, x, y = tokens[i:i + 6]
                 i += 6
-
+                if relative:
+                    x1 += current.x
+                    y1 += current.y
+                    x2 += current.x
+                    y2 += current.y
+                    x += current.x
+                    y += current.y
+                control1 = Point(x1, y1)
+                control2 = Point(x2, y2)
+                end = Point(x, y)
                 path.add(
                     Bezier(
-                        current,
-                        c1,
-                        c2,
-                        end,
-                        stroke_color,
-                        stroke_width,
+                        current, control1, control2, end,
+                        stroke_color, stroke_width,
                     )
                 )
-
                 current = end
 
-        #
-        # Close path
-        #
-        elif cmd == "Z":
-
-            #
-            # SVG semantics:
-            # Z draws a segment back to the beginning
-            # of the current contour.
-            #
+        elif upper == "Z":
             if (
                 contour_start is not None
                 and current is not None
@@ -186,22 +138,13 @@ def parse_svg_path(
             ):
                 path.add(
                     Line(
-                        current,
-                        contour_start,
-                        stroke_color,
-                        stroke_width,
+                        current, contour_start,
+                        stroke_color, stroke_width,
                     )
                 )
-
             path.close()
-
             current = contour_start
             contour_start = None
             last_cmd = None
-
-        else:
-            raise NotImplementedError(
-                f"Unsupported SVG command: {cmd}"
-            )
 
     return [path]
