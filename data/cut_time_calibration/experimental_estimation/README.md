@@ -171,12 +171,26 @@ version, derives blue cut length and combined green/red/black-stroke vector leng
 and validates by holding out complete geometry-fingerprint groups. An optional
 `--holdout-job-id JOB-####` holds out the entire geometry group containing that job.
 
-Current geometry coverage is eight production observations (JOB-0022 through
-JOB-0029) across five exact ordered-path geometry groups. The confirmed manual
-Optim. Vectors/JcT fields are blank for these eight, so the condition model is
-skipped rather than inferred from filename markers. The old 49m30s stress specimen
-is not in the production master ledger and is therefore not silently pulled into
-this central cohort.
+Current geometry coverage is 22 production observations (JOB-0007 through JOB-0014
+and JOB-0016 through JOB-0029) across 16 connected geometry groups. JOB-0019 through
+JOB-0021 have confirmed manual settings, but those observations share one geometry
+group; the condition model is therefore skipped for insufficient independent
+condition coverage. Other blank settings are not inferred from filename markers.
+JOB-0001 through JOB-0006 and JOB-0015 remain without geometry rows. The old
+49m30s stress specimen is not in the production master ledger and is not silently
+pulled into this central cohort.
+
+The first central-ledger grouped cross-validation run reports:
+
+| Candidate | n | MAE | RMSE | Bias |
+|---|---:|---:|---:|---:|
+| Distance | 22 | 321.8 s | 411.9 s | +0.9 s |
+| Geometry (distance + segment count) | 22 | 303.2 s | 396.9 s | +31.9 s |
+
+The segment-count extension is modestly better in this small sample, but several
+individual predictions remain poor. One prediction is clamped to zero seconds after
+the regression returns a negative value; this is a failure signal, not a physical
+estimate. No model is selected for production.
 
 The first central-ledger run is exploratory only. The sample is small, the distance
 candidate currently outperforms the segment-count extension in grouped validation,
