@@ -30,3 +30,19 @@ Added the following columns to the end of `production_jobs_master.csv`:
 preserved; unknown historical values remain blank. Full-file SVG experiments now have
 a separate archive under `experiments/`, with baseline production rows referenced by
 stable job IDs.
+
+
+## Legacy CSV integrity repair (2026-12-17)
+
+During the additive migration, a structural audit found pre-existing rows whose
+unquoted commas or surplus empty cells caused values to spill across CSV columns.
+The production ledger was normalized to a consistent 29-column shape:
+
+- JOB-0014 and JOB-0015: commas inside the operator notes are now correctly quoted.
+- JOB-0016 and JOB-0017: legacy material labels and geometry fields were realigned
+  to their documented columns; unknown profile-adjustment and speed-factor values
+  remain blank. JOB-0017's original geometry note was retained and the repair is
+  disclosed in its operator notes.
+
+No measured runtime was changed. The original observation values and explanatory
+notes were retained. All production-ledger rows now have the same number of columns.
