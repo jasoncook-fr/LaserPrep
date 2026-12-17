@@ -1,5 +1,5 @@
 import unittest
-from datetime import datetime, timezone
+from datetime import datetime, time, timezone
 from zoneinfo import ZoneInfo
 
 from nextcloud_reservations import (
@@ -8,6 +8,7 @@ from nextcloud_reservations import (
     parse_ical_datetime,
     parse_ical_property,
     parse_vevents,
+    NextcloudReservations,
 )
 
 
@@ -123,3 +124,113 @@ class EventOverlapTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class AvailabilityTests(unittest.TestCase):
+    """Exercise slot calculation with synthetic events; no network access."""
+
+    def setUp(self):
+        self.tz = ZoneInfo("Europe/Paris")
+        self.day = datetime(2026, 12, 18).date()
+
+    def make_event(self, uid, start_hour, start_minute, end_hour, end_minute):
+        return ReservationEvent(
+            uid=uid,
+            summary=uid,
+            start=datetime(
+                2026, 12, 18, start_hour, start_minute, tzinfo=self.tz
+            ),
+            end=datetime(
+                2026, 12, 18, end_hour, end_minute, tzinfo=self.tz
+            ),
+        )
+
+    def make_client(self, events):
+        # Bypass __init__: this test only exercises the pure slot calculation.
+        client = NextcloudReservations.__new__(NextcloudReservations)
+        client.timezone = self.tz
+
+        def get_events(start=None, end=None, appointments_only=False,
+                       include_cancelled=False):
+            selected = events
+            if start is not None:
+                selected = [event for event in selected if event.end > start]
+            if end is not None:
+                selected = [event for event in selected if event.start < end]
+            if appointments_only:
+                selected = [event for event in selected if event.is_appointment]
+            if not include_cancelled:
+                selected = [event for event in selected if not event.is_cancelled]
+            return sorted(selected, key=lambda event: event.start)
+
+        client.get_events = get_events
+        return client
+
+    def times(self, slots):
+        return [slot.strftime("%H:%M") for slot in slots]
+
+    def test_existing_booking_blocks_overlapping_slots_but_allows_adjacent(self):
+        client = self.make_client([
+            self.make_event("booked", 10, 0, 11, 0),
+        ])
+        slots = client.find_available_slots(
+            self.day, 30, opening_time=time(10, 0),
+            closing_time=time(12, 0), increment_minutes=30,
+        )
+        self.assertEqual(self.times(slots), ["11:00", "11:30"])
+
+    def test_event_ending_at_slot_start_does_not_block_it(self):
+        client = self.make_client([
+            self.make_event("booked", 10, 0, 10, 30),
+        ])
+        slots = client.find_available_slots(
+            self.day, 30, opening_time=time(10, 30),
+            closing_time=time(12, 0), increment_minutes=30,
+        )
+        self.assertEqual(self.times(slots), ["10:30", "11:00", "11:30"])
+
+    def test_different_durations_produce_different_available_slots(self):
+        client = self.make_client([
+            self.make_event("booked", 11, 0, 12, 0),
+        ])
+        short_slots = client.find_available_slots(
+            self.day, 30, opening_time=time(10, 0),
+            closing_time=time(13, 0), increment_minutes=30,
+        )
+        long_slots = client.find_available_slots(
+            self.day, 60, opening_time=time(10, 0),
+            closing_time=time(13, 0), increment_minutes=30,
+        )
+        self.assertEqual(
+            self.times(short_slots),
+            ["10:00", "10:30", "12:00", "12:30"],
+        )
+        self.assertEqual(self.times(long_slots), ["10:00", "12:00"])
+
+    def test_event_outside_requested_day_does_not_block_slots(self):
+        yesterday = ReservationEvent(
+            uid="yesterday", summary="yesterday",
+            start=datetime(2026, 12, 17, 10, 0, tzinfo=self.tz),
+            end=datetime(2026, 12, 17, 11, 0, tzinfo=self.tz),
+        )
+        tomorrow = ReservationEvent(
+            uid="tomorrow", summary="tomorrow",
+            start=datetime(2026, 12, 19, 10, 0, tzinfo=self.tz),
+            end=datetime(2026, 12, 19, 11, 0, tzinfo=self.tz),
+        )
+        client = self.make_client([yesterday, tomorrow])
+        slots = client.find_available_slots(
+            self.day, 60, opening_time=time(10, 0),
+            closing_time=time(12, 0), increment_minutes=30,
+        )
+        self.assertEqual(self.times(slots), ["10:00", "10:30", "11:00"])
+
+    def test_slot_must_finish_by_closing_time(self):
+        client = self.make_client([])
+        slots = client.find_available_slots(
+            self.day, 60, opening_time=time(10, 0),
+            closing_time=time(11, 30), increment_minutes=30,
+        )
+        self.assertEqual(self.times(slots), ["10:00", "10:30"])
+
+
