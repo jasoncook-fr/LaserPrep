@@ -188,10 +188,8 @@ The first central-ledger grouped cross-validation run reports:
 | Distance | 22 | 321.1 s | 411.6 s | +1.4 s |
 | Geometry (distance + segment count) | 22 | 305.4 s | 398.6 s | +32.9 s |
 
-The segment-count extension is modestly better in this small sample, but several
-individual predictions remain poor. JOB-0017 is predicted at zero seconds by both candidates despite an actual runtime
-of 624 seconds; this is a failure signal, not a physical estimate. No model is selected for production.
-
-The first central-ledger run is exploratory only. The sample is small, the distance
-candidate currently outperforms the segment-count extension in grouped validation,
-and some held-out predictions are poor. No model is selected for production.
+The segment-count extension reduces MAE by about 4.9% and RMSE by about 3.2% in
+this small sample, but several individual predictions remain poor. JOB-0017 is
+predicted at zero seconds by both candidates despite an actual runtime of 624
+seconds; this is a failure signal, not a physical estimate. The results are
+exploratory and no model is selected for production.
