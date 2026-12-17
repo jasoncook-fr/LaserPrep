@@ -55,7 +55,8 @@ class ReservationPreviewMainTests(unittest.TestCase):
         self.assertIn("Machine: 100W", output)
         self.assertIn("Required session including overhead: 60 minutes", output)
         self.assertIn("Selected appointment: 60 minute session", output)
-        self.assertIn("Target calendar: laserprep-test", output)
+        self.assertIn("Target calendar: 100W-LASER", output)
+        self.assertIn("Calendar URI: laserprep-test", output)
         self.assertIn(
             "https://cloud.example/apps/calendar/appointment/private-token",
             output,
