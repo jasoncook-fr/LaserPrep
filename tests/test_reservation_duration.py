@@ -5,6 +5,7 @@ from unittest.mock import patch
 from reservation_duration import (
     calculate_required_session_minutes,
     select_appointment_duration_minutes,
+    select_appointment_configuration,
 )
 
 
@@ -59,6 +60,37 @@ class ReservationDurationTests(unittest.TestCase):
         )
         with self.assertRaises(TypeError):
             calculate_required_session_minutes(60)
+
+
+class AppointmentConfigurationSelectionTests(unittest.TestCase):
+    def setUp(self):
+        from nextcloud_reservations import AppointmentConfiguration
+        self.configurations = [
+            AppointmentConfiguration(3, "90 minute", 5400, 1800, "laserprep-test", "PRIVATE", "tok90"),
+            AppointmentConfiguration(1, "30 minute", 1800, 1800, "laserprep-test", "PRIVATE", "tok30"),
+            AppointmentConfiguration(2, "60 minute", 3600, 1800, "laserprep-test", "PRIVATE", "tok60"),
+        ]
+
+    def test_selects_shortest_real_configuration_that_fits(self):
+        selected = select_appointment_configuration(45, self.configurations)
+        self.assertEqual(selected.config_id, 2)
+        self.assertEqual(selected.name, "60 minute")
+
+    def test_exact_duration_boundary_fits(self):
+        selected = select_appointment_configuration(30, self.configurations)
+        self.assertEqual(selected.config_id, 1)
+
+    def test_refuses_to_underbook(self):
+        with self.assertRaisesRegex(ValueError, "exceeds the longest"):
+            select_appointment_configuration(91, self.configurations)
+
+    def test_rejects_empty_configuration_list(self):
+        with self.assertRaisesRegex(ValueError, "No Nextcloud"):
+            select_appointment_configuration(30, [])
+
+    def test_rejects_invalid_required_duration(self):
+        with self.assertRaises(TypeError):
+            select_appointment_configuration(30.5, self.configurations)
 
 
 class AppointmentDurationTierTests(unittest.TestCase):
