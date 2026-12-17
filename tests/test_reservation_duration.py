@@ -2,7 +2,10 @@ import unittest
 from types import SimpleNamespace
 from unittest.mock import patch
 
-from reservation_duration import calculate_required_session_minutes
+from reservation_duration import (
+    calculate_required_session_minutes,
+    select_appointment_duration_minutes,
+)
 
 
 class ReservationDurationTests(unittest.TestCase):
@@ -56,6 +59,41 @@ class ReservationDurationTests(unittest.TestCase):
         )
         with self.assertRaises(TypeError):
             calculate_required_session_minutes(60)
+
+
+class AppointmentDurationTierTests(unittest.TestCase):
+    TIERS = (30, 60, 90, 120)
+
+    def test_selects_smallest_tier_that_fits(self):
+        self.assertEqual(select_appointment_duration_minutes(31, self.TIERS), 60)
+        self.assertEqual(select_appointment_duration_minutes(60, self.TIERS), 60)
+        self.assertEqual(select_appointment_duration_minutes(61, self.TIERS), 90)
+
+    def test_exact_tier_boundary_fits(self):
+        self.assertEqual(select_appointment_duration_minutes(30, self.TIERS), 30)
+        self.assertEqual(select_appointment_duration_minutes(120, self.TIERS), 120)
+
+    def test_tiers_need_not_be_sorted_or_unique(self):
+        self.assertEqual(
+            select_appointment_duration_minutes(55, (90, 30, 60, 60)),
+            60,
+        )
+
+    def test_refuses_to_underbook_when_no_tier_fits(self):
+        with self.assertRaisesRegex(ValueError, "exceeds the longest"):
+            select_appointment_duration_minutes(121, self.TIERS)
+
+    def test_rejects_empty_tier_list(self):
+        with self.assertRaises(ValueError):
+            select_appointment_duration_minutes(20, ())
+
+    def test_rejects_invalid_tier_values(self):
+        with self.assertRaises(ValueError):
+            select_appointment_duration_minutes(20, (30, 0, 60))
+
+    def test_rejects_non_integer_required_duration(self):
+        with self.assertRaises(TypeError):
+            select_appointment_duration_minutes(30.5, self.TIERS)
 
 
 if __name__ == "__main__":
