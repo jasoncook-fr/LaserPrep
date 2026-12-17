@@ -4,6 +4,10 @@ The model predicts complete machine-cycle seconds for eligible vector-only jobs.
 Its fitted cut/vector coefficients are empirical whole-cycle contributions,
 not independently measured laser-on speeds. Condition offsets are observational
 adjustments and may absorb material/profile/job differences.
+
+Condition coding uses 60W/JcT ON as the reference. The other three valid paired
+conditions are represented by indicator features, avoiding a redundant set of
+four indicators plus an intercept.
 """
 from __future__ import annotations
 
@@ -15,10 +19,10 @@ CONDITIONS = (
     ("100W", "JcT ON"),
     ("100W", "JcT OFF"),
 )
+REFERENCE_CONDITION = CONDITIONS[0]
 FEATURE_NAMES = (
     "cut_length_km",
     "vector_length_km",
-    "condition_60W_JcT_ON",
     "condition_60W_JcT_OFF",
     "condition_100W_JcT_ON",
     "condition_100W_JcT_OFF",
@@ -32,7 +36,7 @@ def feature_vector(row):
     return [
         float(row["cut_length_mm"]) / 1_000_000.0,
         float(row["vector_length_mm"]) / 1_000_000.0,
-        *[1.0 if condition == item else 0.0 for item in CONDITIONS],
+        *[1.0 if condition == item else 0.0 for item in CONDITIONS[1:]],
     ]
 
 
@@ -87,9 +91,20 @@ def fit_model(rows, alpha=1.0):
     raw_intercept = coefficients[0] - sum(
         raw_slopes[i] * means[i] for i in range(len(FEATURE_NAMES))
     )
+    condition_adjustments = {
+        "condition_60W_JcT_ON_reference": 0.0,
+        **{
+            name: raw_slopes[index + 2]
+            for index, name in enumerate(FEATURE_NAMES[2:])
+        },
+    }
     return {
-        "model_version": 1,
-        "model_type": "additive_cut_vector_condition_ridge",
+        "model_version": 2,
+        "model_type": "additive_cut_vector_reference_condition_ridge",
+        "reference_condition": {
+            "machine": REFERENCE_CONDITION[0],
+            "jct_condition": REFERENCE_CONDITION[1],
+        },
         "alpha": float(alpha),
         "feature_names": list(FEATURE_NAMES),
         "feature_means": means,
@@ -98,11 +113,8 @@ def fit_model(rows, alpha=1.0):
         "interpretable_coefficients": {
             "cut_complete_cycle_contribution_s_per_km": raw_slopes[0],
             "vector_complete_cycle_contribution_s_per_km": raw_slopes[1],
-            "condition_adjustments_s": {
-                name: raw_slopes[index + 2]
-                for index, name in enumerate(FEATURE_NAMES[2:])
-            },
-            "fitted_intercept_s": raw_intercept,
+            "condition_adjustments_s_relative_to_60W_JcT_ON": condition_adjustments,
+            "fitted_intercept_s_at_zero_lengths_for_reference_condition": raw_intercept,
         },
         "training_observations": len(rows),
         "timing_scope": "complete_machine_cycle",
@@ -110,8 +122,9 @@ def fit_model(rows, alpha=1.0):
         "not_for_production": True,
         "interpretation_warning": (
             "Coefficients are empirical complete-cycle contributions, not physical "
-            "laser-on speeds. Condition adjustments and intercept are observational "
-            "terms, not independently measured overhead."
+            "laser-on speeds. Condition adjustments are regularized differences "
+            "relative to 60W/JcT ON; the intercept is an observational term, not "
+            "independently measured overhead."
         ),
     }
 
