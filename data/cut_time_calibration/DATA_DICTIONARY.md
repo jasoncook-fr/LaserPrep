@@ -125,8 +125,10 @@ ledger rows and may share an observation group.
 
 The current extractor, `tools/extract_production_job_geometry.py`, uses LaserPrep's
 `svg_path_parser.py` and supports absolute and relative `M/L/H/V/C/Z` commands.
-Unsupported SVG commands are reported; transforms are rejected until the extractor
-can apply them safely.
+Unsupported SVG commands are reported; transforms, clipping and inherited/group
+styles are rejected until the extractor can resolve them safely. Inline path
+`style` declarations are parsed and take precedence over presentation attributes
+for stroke/fill, as required by SVG styling rules.
 
 - `total_point_count`: per subpath, one initial point plus one point for each line
   endpoint or three points for each cubic segment (two control points plus endpoint).
@@ -142,12 +144,18 @@ can apply them safely.
   The current eight source SVGs have a scale of 1.0 because their coordinates are
   already in millimetres.
 - `geometry_quality_status=ok` means all path commands were parsed and no SVG
-  transforms were detected; it does not imply that every derived metric is exact.
+  transforms or clipping were detected; it does not imply that every derived metric
+  is exact. `superseded_style_precedence` marks a retained historical extraction
+  that is not eligible for model fitting.
 
-The current geometry ledger contains 22 extracted production observations at
-version `laserprep-svg-path-v2.2-relative-mm.1`: JOB-0007 through JOB-0014,
-JOB-0016 through JOB-0029. All source SVG checksums match the production ledger.
-JOB-0019 through JOB-0021 use the separately uploaded 8m53 SVG; the other newly
+The current geometry ledger contains 22 production observations, each with
+two retained feature versions (44 rows total): JOB-0007 through JOB-0014 and
+JOB-0016 through JOB-0029. Version
+`laserprep-svg-path-v2.2-relative-mm.1` is retained with status
+`superseded_style_precedence`; the active corrected version is
+`laserprep-svg-path-v2.2-relative-mm.2`. The latter resolves inline style
+precedence before classifying colors. All source SVG checksums match the production
+ledger. JOB-0019 through JOB-0021 use the separately uploaded 8m53 SVG; other
 enriched records use exact filename matches from `forAnalysis.zip`. JOB-0001
 through JOB-0006 and JOB-0015 remain without feature rows. The source SVG bytes
 are not committed to the repository, so `source_svg_path` remains blank until
