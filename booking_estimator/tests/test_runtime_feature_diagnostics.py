@@ -44,14 +44,14 @@ class RuntimeFeatureDiagnosticTests(unittest.TestCase):
 
     def test_condition_holdout_keeps_groups_separate(self):
         rows = [
-            make_row(i, machine="60W", condition="JcT ON") for i in range(4)
+            make_row(i, machine="60W", condition="JcT ON") for i in range(8)
         ] + [
-            make_row(i + 4, machine="100W", condition="JcT ON") for i in range(4)
+            make_row(i + 8, machine="100W", condition="JcT ON") for i in range(8)
         ]
         metrics, predictions = MODULE._score(
             rows, "baseline", "leave_one_condition_out"
         )
-        self.assertEqual(metrics["n"], 8)
+        self.assertEqual(metrics["n"], 16)
         self.assertEqual(
             {p["machine"] for p in predictions}, {"60W", "100W"}
         )
