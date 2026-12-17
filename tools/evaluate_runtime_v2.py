@@ -41,6 +41,17 @@ def number(row, key):
         raise ValueError(f"Non-finite {key}: {value}")
     return value
 
+def optional_number(row, key):
+    """Return None for a blank optional measurement; reject malformed values."""
+    raw = row.get(key)
+    if raw is None or str(raw).strip() == "":
+        return None
+    return number(row, key)
+
+
+def format_metric(value):
+    return "n/a" if value is None else f"{value:.1f}"
+
 
 def load_cohort(batch_path, audit_path, anomaly_file):
     batch_rows = read_csv(batch_path)
@@ -207,19 +218,26 @@ def main():
 
     # The existing estimator's saved predictions are evaluated on the same
     # 16 jobs. These are reported production-estimator outputs, not refits.
-    existing_predictions = [
-        {
+    existing_predictions = []
+    missing_existing_predictions = []
+    for row in training:
+        predicted = optional_number(row, "predicted_runtime_seconds")
+        if predicted is None:
+            missing_existing_predictions.append(row["file"])
+            continue
+        existing_predictions.append({
             "file": row["file"],
             "actual_s": number(row, "actual_runtime_seconds"),
-            "predicted_s": number(row, "predicted_runtime_seconds"),
-        }
-        for row in training
-    ]
-    summaries.append({
+            "predicted_s": predicted,
+        })
+    existing_summary = {
         "model": "existing_estimator",
-        "validation": "reported_predictions_on_same_16_jobs",
+        "validation": "reported_predictions_on_available_subset_of_same_16_jobs",
         **metrics(existing_predictions),
-    })
+        "missing_prediction_count": len(missing_existing_predictions),
+        "missing_prediction_files": missing_existing_predictions,
+    }
+    summaries.append(existing_summary)
 
     # Fit on all 16 non-anomalous observations and predict the anomaly once.
     anomaly_predictions = []
@@ -240,14 +258,15 @@ def main():
         })
 
     anomaly_actual = number(anomaly, "actual_runtime_seconds")
-    anomaly_existing = number(anomaly, "predicted_runtime_seconds")
-    anomaly_predictions.append({
-        "model": "existing_estimator",
-        "file": anomaly["file"],
-        "actual_s": anomaly_actual,
-        "predicted_s": anomaly_existing,
-        "error_s": anomaly_existing - anomaly_actual,
-    })
+    anomaly_existing = optional_number(anomaly, "predicted_runtime_seconds")
+    if anomaly_existing is not None:
+        anomaly_predictions.append({
+            "model": "existing_estimator",
+            "file": anomaly["file"],
+            "actual_s": anomaly_actual,
+            "predicted_s": anomaly_existing,
+            "error_s": anomaly_existing - anomaly_actual,
+        })
 
     args.output_dir.mkdir(parents=True, exist_ok=True)
 
@@ -315,14 +334,20 @@ def main():
     print(f"Geometry groups: {len(groups)}")
     print(f"Repeated geometry groups: {len(result['repeated_geometry_groups'])}")
     print(f"Fixed ridge alpha: {ALPHA}")
+    print(
+        "Existing-estimator predictions available: "
+        f"{existing_summary['n']}/16; missing: "
+        f"{existing_summary['missing_prediction_count']}"
+    )
 
     print("\nGrouped cross-validation")
     print("Model / n / MAE s / RMSE s / bias s")
     for item in summaries:
         print(
             f"{item['model']} / {item['n']} / "
-            f"{item['mae_s']:.1f} / {item['rmse_s']:.1f} / "
-            f"{item['bias_s']:.1f}"
+            f"{format_metric(item['mae_s'])} / "
+            f"{format_metric(item['rmse_s'])} / "
+            f"{format_metric(item['bias_s'])}"
         )
 
     print("\nHeld-out anomaly — trained on 16 other jobs")
