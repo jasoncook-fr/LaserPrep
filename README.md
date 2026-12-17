@@ -43,6 +43,14 @@ LaserPrep is designed for digital fabrication laboratories and educational works
 
 ---
 
+## Runtime estimator research data
+
+The runtime-estimation research uses a versioned evidence pipeline separate from LaserPrep's PDF/SVG processing path. Start with [the runtime data pipeline](data/cut_time_calibration/DATA_PIPELINE.md) for the source-data map, current estimator-input audit, SVG intake procedure and model-promotion rules. New actual machine runs should be recorded through [the production-job intake template](data/cut_time_calibration/intake/production_job_intake_template.csv), validated with `python tools/validate_cut_time_datasets.py`, and linked to exact source SVGs in `data/cut_time_calibration/source_svgs/` whenever possible.
+
+Adding observations does not automatically alter estimator coefficients; candidate formulas must be calibrated and validated separately.
+
+---
+
 ## Tested Environment
 
 LaserPrep is developed and tested on the following system.
