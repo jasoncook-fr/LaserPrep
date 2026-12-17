@@ -32,6 +32,29 @@ PRODUCTION_REQUIRED = {
 CONTROLLED_REQUIRED = {
     "record_id", "machine", "measurement_type", "actual_time_seconds",
 }
+GEOMETRY_REQUIRED = {
+    "job_id", "source_svg_sha256", "geometry_extraction_version",
+    "geometry_source", "svg_path_count", "total_point_count",
+    "total_segment_count", "blue_cut_path_count", "blue_cut_straight_mm",
+    "blue_cut_curve_mm", "green_vector_path_count", "green_vector_mm",
+    "red_vector_path_count", "red_vector_mm", "black_stroke_path_count",
+    "black_stroke_length_mm", "black_fill_path_count", "black_fill_area_mm2",
+    "unclassified_path_count", "unsupported_path_count", "geometry_quality_status",
+}
+GEOMETRY_NUMERIC_FIELDS = {
+    "svg_path_count", "total_point_count", "total_segment_count",
+    "blue_cut_path_count", "blue_cut_straight_mm", "blue_cut_curve_mm",
+    "green_vector_path_count", "green_vector_mm", "red_vector_path_count",
+    "red_vector_mm", "black_stroke_path_count", "black_stroke_length_mm",
+    "black_fill_path_count", "black_fill_area_mm2", "unclassified_path_count",
+    "unsupported_path_count", "unit_scale_to_mm",
+}
+GEOMETRY_COUNT_FIELDS = {
+    "svg_path_count", "total_point_count", "total_segment_count",
+    "blue_cut_path_count", "green_vector_path_count", "red_vector_path_count",
+    "black_stroke_path_count", "black_fill_path_count", "unclassified_path_count",
+    "unsupported_path_count",
+}
 VALID_MACHINES = {"60W", "100W"}
 VALID_TOGGLE = {"", "ON", "OFF"}
 VALID_PROFILE_MATCH = {"", "exact", "rounded_up", "unresolved", "unknown"}
@@ -217,12 +240,75 @@ def validate_controlled(path: Path, report: Report) -> None:
             report.error(f"{prefix}: actual_time_seconds must be a positive number")
 
 
+
+def validate_geometry(path: Path, master_path: Path, report: Report) -> None:
+    try:
+        fields, rows = read_csv(path)
+        _, master_rows = read_csv(master_path)
+    except (OSError, ValueError, csv.Error) as exc:
+        report.error(f"{path}: cannot read geometry/master CSV: {exc}")
+        return
+
+    missing = GEOMETRY_REQUIRED - set(fields)
+    if missing:
+        report.error(f"{path}: missing columns: {', '.join(sorted(missing))}")
+        return
+
+    jobs = {
+        (row.get("job_id") or "").strip(): row
+        for row in master_rows
+        if (row.get("job_id") or "").strip()
+    }
+    seen: set[tuple[str, str]] = set()
+    for line, row in enumerate(rows, start=2):
+        report.checked += 1
+        prefix = f"{path}:{line}"
+        job_id = (row.get("job_id") or "").strip()
+        version = (row.get("geometry_extraction_version") or "").strip()
+        if not job_id or job_id not in jobs:
+            report.error(f"{prefix}: job_id {job_id!r} is not present in the production ledger")
+            continue
+        if not version:
+            report.error(f"{prefix}: geometry_extraction_version is required")
+        key = (job_id, version)
+        if key in seen:
+            report.error(f"{prefix}: duplicate geometry extraction for {job_id} / {version}")
+        seen.add(key)
+
+        source_hash = (row.get("source_svg_sha256") or "").strip().lower()
+        if not SHA256_RE.fullmatch(source_hash):
+            report.error(f"{prefix}: source_svg_sha256 must contain 64 hex characters")
+        master_hash = (jobs[job_id].get("source_svg_sha256") or "").strip().lower()
+        if master_hash and source_hash and source_hash != master_hash:
+            report.error(f"{prefix}: geometry checksum does not match production observation {job_id}")
+
+        for key_name in ("geometry_source", "geometry_quality_status"):
+            if not (row.get(key_name) or "").strip():
+                report.error(f"{prefix}: {key_name} is required")
+
+        for field in GEOMETRY_NUMERIC_FIELDS:
+            raw = (row.get(field) or "").strip()
+            if not raw:
+                continue
+            value = numeric(raw)
+            if value is None or not math.isfinite(value) or value < 0:
+                report.error(f"{prefix}: {field} must be a finite non-negative number")
+            elif field in GEOMETRY_COUNT_FIELDS and not value.is_integer():
+                report.error(f"{prefix}: {field} must be an integer count")
+
+        transform = (row.get("transform_detected") or "").strip().lower()
+        if transform not in {"", "true", "false", "unknown"}:
+            report.error(f"{prefix}: transform_detected must be true, false, unknown or blank")
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--master", type=Path, default=DATA / "production_jobs_master.csv")
     parser.add_argument("--controlled", type=Path, default=DATA / "controlled_tests_master.csv")
     parser.add_argument("--intake", type=Path, help="Optional incoming production observation CSV")
+    parser.add_argument("--geometry", type=Path, default=DATA / "production_job_geometry_features.csv")
     parser.add_argument("--skip-controlled", action="store_true")
+    parser.add_argument("--skip-geometry", action="store_true")
     args = parser.parse_args()
 
     report = Report()
