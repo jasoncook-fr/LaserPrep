@@ -117,3 +117,24 @@ Geometry extraction is now kept separate from actual runtime observations. Re-ru
 a parser creates a new feature row rather than overwriting the production job's
 measured runtime or erasing the previous extraction. The dataset validator checks
 foreign keys, source checksums, duplicate job/version pairs and numeric feature values.
+
+
+## 2026-12-17 geometry fingerprint and central evaluator
+
+Extended `production_job_geometry_features.csv` with additive
+`geometry_fingerprint`. This is a SHA-256 signature of the ordered SVG path data,
+stroke/fill styling, viewBox and unit scale. It allows byte-different SVG documents
+with exactly matching ordered path geometry to share a validation group, without
+claiming general topological equivalence.
+
+Populated eight versioned geometry rows for JOB-0022 through JOB-0029 using
+`laserprep-svg-path-v2.2-relative-mm.1`. The extraction parser now supports relative
+M/L/H/V/C/Z commands and explicitly rejects unsupported commands and transforms.
+The geometry ledger remains separate from measured runtime records.
+
+Updated `tools/evaluate_runtime_v2.py` to join the production and geometry ledgers
+directly by job ID and checksum. The research evaluator no longer requires external
+batch-summary or audit CSVs. It selects a single extraction version, groups repeated
+geometry, and includes manual condition effects only when their values are confirmed
+and sufficiently represented. This is a research-only data-path change; no production
+estimator coefficients were modified.
