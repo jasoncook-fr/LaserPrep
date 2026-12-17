@@ -147,6 +147,24 @@ Outputs are written to `data/machine_cycle_calibration/real_job_rate_diagnostics
 
 The analysis uses the same eligible 17 complete vector-only jobs. Seconds per kilometre are **whole-cycle descriptive ratios**, not physical cutting or vector speeds; the runtime includes both blue cutting and green vector work. Condition groups are small and uneven, so this is a diagnostic only. It does not select a model or change production estimation.
 
+### Experimental job-level runtime error diagnostics
+
+Run the cross-validated per-job diagnostic:
+
+```bash
+python tools/diagnose_job_runtime_errors.py /path/to/batch_runtime_summary.csv
+```
+
+Outputs are written to `data/machine_cycle_calibration/job_error_diagnostics/`:
+
+- `metrics.json`: error-feature rank correlations and descriptive error summaries by condition and material/thickness group.
+- `cross_validation_job_errors.csv`: each held-out prediction joined to its job geometry and available material metadata.
+- `model_comparison_by_job.csv`: side-by-side baseline/additive errors for each job and validation method.
+- `difficult_jobs.csv`: jobs with large errors from both models.
+- `job_geometry_metadata.csv`: one row per eligible job with the geometry and metadata features used in the diagnostic.
+
+The diagnostic rebuilds leave-one-job-out and leave-one-condition-out predictions; it does not use in-sample fitted errors. It examines cut/vector proportions, total path length, segment density, cubic fraction, machine condition, and available material/thickness labels. With only 17 eligible jobs, correlations and metadata-group differences are exploratory and cannot establish causal effects. No model is selected, tuned, or promoted; production estimation remains unchanged.
+
 ### Experimental additive runtime decomposition
 
 Compare a deliberately simple additive candidate against the existing job-level ridge baseline:
