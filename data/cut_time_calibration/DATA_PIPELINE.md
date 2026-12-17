@@ -56,8 +56,21 @@ This is an implementation audit, not a recommendation to trust every current coe
 ### Runtime v2 research candidate
 
 - `booking_estimator/runtime_v2_candidate.py` is a research-only regression module.
-- `tools/evaluate_runtime_v2.py` currently receives a batch runtime summary and an audit CSV as command-line inputs. It does not load the production or controlled-test master ledgers itself.
-- It is marked not for production. Its coefficients are fitted during the evaluation run and are not the booking estimator's deployed parameters.
+- `tools/evaluate_runtime_v2.py` now reads `production_jobs_master.csv` and
+  `production_job_geometry_features.csv` directly, joining by `job_id` and
+  verifying the exact source SVG checksum.
+- The evaluator selects one geometry extraction version per run; it does not mix
+  parser versions. It derives cut length from blue straight + curve length and
+  vector length from green + red + black-stroke length.
+- Repeated geometry is held out as a group. The evaluator uses
+  `observation_group_id` when supplied, otherwise the exact ordered-path
+  `geometry_fingerprint`.
+- JcT condition models are included only when manual settings are independently
+  confirmed and have sufficient coverage across distinct geometries. Filename
+  markers and LCF JointCurves/VectorOptimization values are not used to fill blanks.
+- It is still research-only. Coefficients are fitted during each evaluation run
+  and are not the booking estimator's deployed parameters. LCF Power/Speed are
+  catalogued separately and are not yet model inputs.
 
 ### Other archived data
 
@@ -112,8 +125,16 @@ Machine and material metadata have separate provenance fields. A confirmed machi
 - Prefer the exact final LaserPrep SVG used for the run.
 - Record `geometry_source` as `final_laserprep_svg`, `raw_svg`, `pdf_vector`, or another explicit source.
 - Store extracted features in `production_job_geometry_features.csv`, keyed by `job_id`, exact SVG checksum and `geometry_extraction_version`.
-- Do not overwrite the actual runtime ledger when geometry extraction is improved. A new parser version creates a new feature row for the same job.
-- Keep extraction method/version and warnings with derived outputs.
+- The extractor uses LaserPrep's `svg_path_parser.py`; relative M/L/H/V/C/Z commands are supported. Unsupported commands are flagged and transforms are rejected rather than silently ignored.
+- For final LaserPrep SVGs, calculate mm scale from root width/viewBox. Do not apply the PDF-importer's points-to-mm conversion to final exported SVGs that already use mm coordinates.
+- Keep extraction method/version, geometry fingerprint and warnings with derived outputs.
+- Re-extraction with a new parser version appends another feature row; it does not overwrite prior derived features or measured runtimes.
+- Run a dry-run first, then append explicitly:
+  ```bash
+  python tools/extract_production_job_geometry.py --archive /path/to/forAnalysis.zip --job-id JOB-0022 --job-id JOB-0023
+  python tools/extract_production_job_geometry.py --archive /path/to/forAnalysis.zip --job-id JOB-0022 --job-id JOB-0023 --apply
+  ```
+  For archived repository SVGs, omit `--archive` and place the exact files under `source_svgs/`.
 - Do not put approximate/raw-SVG measurements into fields that imply final LaserPrep geometry.
 - Keep cut length, vector engraving length, filled area, path/segment counts and other features distinct by operation.
 - Geometry extraction can be repeated as the parser improves; retain each version so its effect on model performance can be evaluated.
@@ -158,9 +179,26 @@ The default validator checks the production ledger, controlled-test ledger and g
 
 ## Current eight added observations
 
-Eight user-confirmed machine runtimes have been appended as JOB-0022 through JOB-0029 in the production ledger. Their actual runtimes and source SVG checksums are recorded. Machine identity is confirmed from the filename convention; material family and thickness remain filename-derived and unverified. Geometry remains pending. Actual loaded LCF profiles and the two manual settings remain unconfirmed; candidate LCF matches are explicitly marked as catalogue candidates only.
+Eight user-confirmed machine runtimes are recorded as JOB-0022 through JOB-0029. Their
+source SVG checksums match the supplied `forAnalysis.zip`. Geometry is now extracted
+and stored in `production_job_geometry_features.csv` at version
+`laserprep-svg-path-v2.2-relative-mm.1`.
 
-The uploaded `forAnalysis.zip` itself has not yet been committed as an archive. The checksums identify the eight supplied SVG files, but geometry extraction must wait until the source files are available in the repository or supplied again.
+The eight observations form five exact ordered-path geometry groups:
+- JOB-0022, JOB-0026 and JOB-0027 share one geometry fingerprint.
+- JOB-0023 and JOB-0025 share a second geometry fingerprint.
+- JOB-0024, JOB-0028 and JOB-0029 each have distinct fingerprints.
+
+The SVG filenames and manual OPT_ON/OFF markers are not used to infer actual
+Optim. Vectors or JcT Courbes states. Those settings remain blank, so the condition
+model is currently ineligible. Machine identity is user-confirmed from the filename
+convention; material family/thickness remain filename-derived and unverified.
+Actual loaded LCF profiles remain unknown; candidate matches are catalogue-only.
+
+The source ZIP itself is still not committed to GitHub. The geometry features and
+checksums are committed, but a fresh checkout cannot re-extract these original SVGs
+until the exact assets are archived under `source_svgs/` or the archive is supplied
+again.
 
 ## Non-goals
 
@@ -168,3 +206,27 @@ The uploaded `forAnalysis.zip` itself has not yet been committed as an archive. 
 - It does not turn catalogue LCF candidates into actual machine settings.
 - It does not treat filename metadata as operator confirmation except where explicitly confirmed.
 - It does not use confounded calibration series as clean physical speed measurements.
+
+
+## Evaluating the research model from central ledgers
+
+Run the central-dataset evaluator with no external batch-summary or audit CSV:
+
+```bash
+python tools/evaluate_runtime_v2.py
+```
+
+Optionally pin an extraction version or hold out an entire geometry group by job ID:
+
+```bash
+python tools/evaluate_runtime_v2.py --geometry-version laserprep-svg-path-v2.2-relative-mm.1
+python tools/evaluate_runtime_v2.py --holdout-job-id JOB-0029
+```
+
+The evaluator writes grouped cross-validation predictions, optional holdout
+predictions, and a metrics/model JSON under
+`experimental_estimation/runtime_v2_central/`. It requires at least five
+observations and at least three distinct geometry groups. The condition model is
+skipped unless confirmed JcT metadata covers multiple independent geometry groups.
+The current eight-row cohort is intentionally exploratory and is not sufficient
+to promote coefficients to the production estimator.
