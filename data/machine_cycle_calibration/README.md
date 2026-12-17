@@ -69,7 +69,7 @@ Outputs are written to `data/machine_cycle_calibration/cutting_rate_analysis/`. 
 
 ### Experimental cutting composition benchmark
 
-Run the next isolated experiment:
+Run the separate controlled-composition benchmark:
 
 ```bash
 python tools/benchmark_cutting_composition_models.py
@@ -81,15 +81,7 @@ To include all recorded speed conditions:
 python tools/benchmark_cutting_composition_models.py --speed all
 ```
 
-Outputs are written to `data/machine_cycle_calibration/cutting_composition_model/`:
-
-- `model_group_summary.csv`: condition-specific linear composition fits and validation metrics.
-- `leave_one_out_predictions.csv`: held-out predictions from a constant-condition baseline and a linear spline-composition model.
-- `analysis_report.md` and `metrics.json`: scope, dataset selection and aggregate validation results.
-
-This benchmark is deliberately narrow: it models complete-cycle duration for the controlled 20,000 mm reference tests, separately by machine, JcT, speed and point/segment-count condition. It compares a constant condition mean against a linear spline-fraction fit using leave-one-out validation. It reports results both including and excluding the user-confirmed 1,625 s observation.
-
-It does **not** infer a distance-scaling law, a continuous point-count law, physical laser-on speeds, or predictions for arbitrary SVG jobs. It is not connected to production runtime estimation and does not change any estimator coefficients.
+Outputs are written to `data/machine_cycle_calibration/cutting_composition_model/`. This benchmark models complete-cycle duration for controlled 20,000 mm reference tests, separately by machine, JcT, speed and point/segment-count condition. It compares a constant condition mean against a linear spline-fraction fit using leave-one-out validation. It reports results both including and excluding the user-confirmed 1,625 s observation. It does not infer distance scaling or predict arbitrary SVG jobs.
 
 ### Experimental point/segment-count effect
 
@@ -99,9 +91,7 @@ Run the matched geometry-density diagnostic:
 python tools/benchmark_point_count_effect.py
 ```
 
-Outputs are written to `data/machine_cycle_calibration/point_count_analysis/`. The analysis compares matched 20,000 mm, 100%-nominal-speed controlled cutting observations at 800 points / 400 segments and 1,600 points / 800 segments. It reports each of the four valid machine conditions and each line/spline composition separately, with the corrected 1,625 s observation included in the primary results and excluded only in a sensitivity summary.
-
-Point count and segment count double together in this workbook, so this is a combined geometry-density comparison, not an isolated point-count effect. Durations are complete machine-cycle times. No production coefficients or runtime pathways are changed.
+Outputs are written to `data/machine_cycle_calibration/point_count_analysis/`. It compares matched 20,000 mm, 100%-nominal-speed controlled cutting observations at 800 points / 400 segments and 1,600 points / 800 segments. Point count and segment count double together, so this is a combined geometry-density comparison, not an isolated point-count effect.
 
 ### Experimental distance-scaling study
 
@@ -110,22 +100,34 @@ A separate experiment has been prepared to measure how complete machine-cycle du
 - Protocol and test matrix: `distance_scaling/experiment_plan.md`
 - Observation schema and instructions: `distance_scaling/README.md`
 - Empty data-entry file: `distance_scaling/observations.csv`
-- Geometry generation: `python tools/generate_distance_scaling_geometries.py` (nine SVGs plus randomized run manifest)
+- Geometry generation: `python tools/generate_distance_scaling_geometries.py`
 - Analysis command: `python tools/analyze_distance_scaling.py`
 
-This study is separate from the workbook-derived observations and from production estimation. The first pass is fixed at 100W_OPT_ON (Vector Optimization and JcT both ON), 100% speed, blue cut layer, and the 800-point/400-segment calibration label. The only supported machine conditions are 60W_OPT_ON, 60W_OPT_OFF, 100W_OPT_ON and 100W_OPT_OFF. The generator creates 5,000, 10,000 and 20,000 mm geometries for line, mixed and spline compositions, plus a randomized three-repeat run manifest. The analysis compares proportional and affine complete-cycle models, validates by holding out entire path-length levels, and keeps different machine/settings/composition/point-count/segment-count/material/thickness conditions separate. No measurements or production coefficients are supplied by this infrastructure.
-
+This study is separate from the workbook-derived observations. It has not been physically run; no distance-scaling measurements are present.
 
 ### Experimental job-level runtime candidate
 
-The first job-level candidate is isolated from production code. Fit and evaluate it against a batch runtime summary:
+Fit the first isolated job-level candidate against a batch runtime summary:
 
 ```bash
 python tools/fit_empirical_runtime_candidate.py /path/to/batch_runtime_summary.csv
 ```
 
-The candidate currently selects complete vector-only jobs with known machine and JcT condition, no filled engraving, and no more than 50 mm of unmapped geometry. It uses cut length, vector length, total segment count, machine power, and the paired OPT/JcT condition as predictors. It fits a standardized ridge regression and reports leave-one-job-out validation. The 50 mm allowance retains two otherwise complete jobs with only a small unmapped remainder; jobs with unmeasured fill are excluded.
+It selects complete vector-only jobs with known machine and JcT condition, no filled engraving, and no more than 50 mm of unmapped geometry. Predictors are cut length, vector length, total segment count, machine power, and the paired OPT/JcT condition. The current 17-job leave-one-job-out validation gives MAE about 301 s, RMSE 392 s, and mean error -4 s. Individual errors remain large, so this is not a validated booking estimator.
 
-On the current 17 eligible jobs, leave-one-job-out MAE is approximately 301 s, RMSE 392 s, and mean signed error -4 s. This is better than the prior estimator's 454 s MAE on the same 17 paired jobs, but individual errors remain large (including an approximately 15-minute miss). This is a small, mixed-material dataset and the model has no filled-engraving support. It is an experimental comparison, not a validated booking estimator.
+### Experimental runtime feature diagnostics
 
-The workbook's controlled same-distance data remains a separate source of component-level evidence: it captures cutting composition and geometry-density effects at the 20,000 mm reference distance. It does not establish a general distance-scaling law. The candidate therefore does not claim to have resolved arbitrary distance scaling, material/thickness effects, fill estimation, or causal separation of Vector Optimization from JcT. The model JSON is a generated local artifact and is not committed; no production coefficients or estimator pathways are changed.
+Compare cautious feature extensions without changing or selecting a production model:
+
+```bash
+python tools/diagnose_runtime_features.py /path/to/batch_runtime_summary.csv
+```
+
+Outputs are written to `data/machine_cycle_calibration/feature_diagnostics/`:
+
+- `metrics.json`: leave-one-job-out and leave-one-condition-out scores.
+- `cross_validation_predictions.csv`: individual held-out predictions and errors.
+
+The diagnostic compares the current feature set against (1) separate total line and cubic segment counts, (2) cubic-segment fraction, and (3) material/thickness features on the subset where both metadata fields are known. Material/thickness comparisons use the same metadata-complete subset for baseline and extended models. All variants use a fixed ridge alpha of 1.0; this is a feature diagnostic, not hyperparameter tuning.
+
+The batch summary has only 17 eligible vector-only jobs across three observed machine conditions, with just two 60W OPT_OFF jobs and no 100W OPT_OFF jobs. Material and thickness are also sparse and unevenly represented. Treat cross-validation as exploratory. No feature variant is automatically promoted, no coefficients are changed, and production estimation remains untouched.
