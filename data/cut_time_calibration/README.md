@@ -14,6 +14,13 @@ python tools/validate_cut_time_datasets.py --intake path/to/intake.csv
 python tools/append_production_runtime_observations.py path/to/intake.csv
 # Review the dry run, then explicitly append:
 python tools/append_production_runtime_observations.py path/to/intake.csv --apply
+
+# Extract versioned geometry from exact SVGs (dry-run first):
+python tools/extract_production_job_geometry.py --archive /path/to/forAnalysis.zip --job-id JOB-0022
+python tools/extract_production_job_geometry.py --archive /path/to/forAnalysis.zip --job-id JOB-0022 --apply
+
+# Run the research evaluator directly from the central ledgers:
+python tools/evaluate_runtime_v2.py
 ```
 
 ## Dataset streams
@@ -40,6 +47,8 @@ Both streams are useful, but they are not interchangeable. Keep source, test con
 
 - `production_jobs_master.csv`
 - `production_job_geometry_features.csv` (versioned derived geometry, keyed by job ID and extraction version)
+- `tools/extract_production_job_geometry.py` (LaserPrep-parser-based, dry-run-first geometry extraction)
+- `tools/evaluate_runtime_v2.py` (research-only evaluator consuming the production and geometry ledgers directly)
 - `controlled_tests_master.csv`
 - `README.md`
 - `DATA_DICTIONARY.md`
