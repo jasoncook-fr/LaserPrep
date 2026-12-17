@@ -50,17 +50,21 @@ def feature_vector(row, model_name):
         "condition_100W_JcT_ON": 0.0,
     }
 
-    condition = (
-        str(row["machine"]).strip(),
-        str(row["jct_condition_resolved"]).strip().upper(),
-    )
+    # Machine/JcT metadata is not an input to the distance or geometry
+    # candidates. Do not reject otherwise usable observations just because
+    # their manually managed JcT state is unknown.
+    if model_name == "condition":
+        condition = (
+            str(row["machine"]).strip(),
+            str(row["jct_condition_resolved"]).strip().upper(),
+        )
 
-    if condition == ("60W", "OFF"):
-        values["condition_60W_JcT_OFF"] = 1.0
-    elif condition == ("100W", "ON"):
-        values["condition_100W_JcT_ON"] = 1.0
-    elif condition != ("60W", "ON"):
-        raise ValueError(f"Unsupported machine/JcT condition: {condition!r}")
+        if condition == ("60W", "OFF"):
+            values["condition_60W_JcT_OFF"] = 1.0
+        elif condition == ("100W", "ON"):
+            values["condition_100W_JcT_ON"] = 1.0
+        elif condition != ("60W", "ON"):
+            raise ValueError(f"Unsupported machine/JcT condition: {condition!r}")
 
     return [values[name] for name in FEATURES[model_name]]
 
