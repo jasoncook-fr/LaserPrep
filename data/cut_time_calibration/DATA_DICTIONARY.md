@@ -36,3 +36,29 @@ Legacy fields are retained. Where possible, future rows should capture Optim. Ve
 - `notes`: provenance, interpretation limitations and caveats.
 
 The controlled CSV is a transcription/normalization of the colleague's measurements. Do not interpret unknown details as known facts.
+
+## Added production-job fields (2026-12-17)
+
+The following additive columns extend `production_jobs_master.csv`:
+
+- `optim_vectors`: Optim. Vectors setting, normalized as ON/OFF; blank means unknown.
+- `jct_curves`: JcT Courbes / Joint Curves setting, normalized as ON/OFF; blank means unknown.
+- `observation_group_id`: groups measurements of the same source geometry or related
+  controlled condition. Rows in one group are not independent geometries for validation.
+- `source_svg_sha256`: SHA-256 checksum of the exact source SVG analyzed/run.
+- `measurement_method`: timing basis; use `actual_machine_execution` for elapsed
+  time while the machine executes the job.
+- `quality_status`: provenance status such as `operator_confirmed`; this does not
+  imply independent third-party verification.
+
+The legacy `optimisation` field is retained for compatibility. New rows should populate
+both explicit toggle columns and may also retain a readable legacy summary.
+
+## Controlled SVG experiment archive
+
+Full-file SVG experiments are stored separately under `experiments/`. The experiment
+CSV records source/variant filenames and checksums, flattening tolerance, exact profile,
+machine settings, actual runtime and any related production job ID. Baseline runs that
+already exist in the production ledger are cross-referenced by job ID rather than
+re-created as new production rows. Derived SVG variants are experiment observations,
+not independent production jobs.
