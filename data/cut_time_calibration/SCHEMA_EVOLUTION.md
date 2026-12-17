@@ -104,3 +104,16 @@ Added `tools/append_production_runtime_observations.py` as a dry-run-first appen
 utility. It validates incoming records, assigns the next available JOB ID, rejects
 reused IDs and exact duplicate intake rows, and requires explicit `--apply` before
 modifying the master ledger. The original ledger remains append-only by workflow.
+
+
+## 2026-12-17 separate versioned geometry feature ledger
+
+Created `production_job_geometry_features.csv` as a derived-data table keyed by
+`job_id` and `geometry_extraction_version`. It stores path/point/segment counts,
+operation-specific lengths and areas, unsupported/unclassified geometry counts,
+transform/unit context, source checksum, extraction provenance and quality status.
+
+Geometry extraction is now kept separate from actual runtime observations. Re-running
+a parser creates a new feature row rather than overwriting the production job's
+measured runtime or erasing the previous extraction. The dataset validator checks
+foreign keys, source checksums, duplicate job/version pairs and numeric feature values.
