@@ -62,3 +62,25 @@ machine settings, actual runtime and any related production job ID. Baseline run
 already exist in the production ledger are cross-referenced by job ID rather than
 re-created as new production rows. Derived SVG variants are experiment observations,
 not independent production jobs.
+
+
+## Production ledger provenance and intake fields (2026-12-17)
+
+The production ledger has additive fields to support repeatable SVG ingestion:
+
+- `source_svg_path`: repository-relative path to the exact archived SVG; blank means the file is not archived in this repository.
+- `source_archive`: external/source archive reference when relevant.
+- `geometry_source`: provenance of extracted geometry, e.g. `final_laserprep_svg`, `raw_svg`, `pdf_vector`, or `pending_extraction`.
+- `runtime_source`: provenance of actual runtime, e.g. `machine_log`, `operator_timer`, or `user_confirmed_filename_duration`.
+- `material_family` and `material_thickness_mm`: normalized material identity and requested thickness.
+- `profile_candidate_filename`: catalogue candidate selected under the LCF matching rules. This is not proof of the profile actually loaded.
+- `profile_match_type`: `exact`, `rounded_up`, `unresolved`, or `unknown`.
+- `profile_candidate_thickness_mm`: thickness of the candidate LCF profile.
+- `profile_match_source`: provenance of the candidate match, e.g. `repository_catalog_candidate_only`.
+- `optim_vectors_source` and `jct_curves_source`: provenance of each separately recorded manual setting.
+
+The existing `profile_filename` remains reserved for the **actual loaded profile**, only when known. Do not copy the candidate filename into this field.
+
+For new records, leave unknown settings and actual loaded profile blank. Filename markers may be retained in notes, but must not be silently promoted to confirmed operator settings.
+
+The intake template is `intake/production_job_intake_template.csv`. The validator is `tools/validate_cut_time_datasets.py`. See [DATA_PIPELINE.md](DATA_PIPELINE.md) and [intake/README.md](intake/README.md).
