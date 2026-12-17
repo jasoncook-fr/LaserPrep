@@ -7,6 +7,7 @@ URL for the shortest configuration that can accommodate it.
 """
 
 import argparse
+import importlib
 import math
 import sys
 from pathlib import Path
@@ -16,6 +17,7 @@ PROJECT_ROOT = Path(__file__).resolve().parents[1]
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
+import config
 from nextcloud_reservations import NextcloudReservations
 from reservation_duration import (
     calculate_required_session_minutes,
@@ -42,9 +44,14 @@ def positive_runtime_seconds(value: str) -> float:
 def main() -> int:
     parser = argparse.ArgumentParser(
         description=(
-            "Preview the Nextcloud appointment configuration for a machine "
-            "runtime. This command does not create a booking."
+            "Preview the Nextcloud appointment configuration for a selected "
+            "laser and machine runtime. This command does not create a booking."
         )
+    )
+    parser.add_argument(
+        "machine",
+        choices=("60W", "100W"),
+        help="laser machine identifier (60W or 100W)",
     )
     parser.add_argument(
         "runtime_seconds",
@@ -54,6 +61,14 @@ def main() -> int:
     args = parser.parse_args()
 
     try:
+        current_config = importlib.reload(config)
+        machine_calendars = current_config.RESERVATION_MACHINE_CALENDARS
+        target_calendar_uri = machine_calendars.get(args.machine)
+        if not target_calendar_uri:
+            raise LookupError(
+                f"No Nextcloud calendar is configured for machine {args.machine}"
+            )
+
         required_minutes = calculate_required_session_minutes(
             args.runtime_seconds
         )
@@ -62,11 +77,13 @@ def main() -> int:
         selected = select_appointment_configuration(
             required_minutes,
             configurations,
+            target_calendar_uri,
         )
     except (FileNotFoundError, LookupError, RuntimeError, TypeError, ValueError) as error:
         print(f"Could not preview reservation: {error}", file=sys.stderr)
         return 1
 
+    print(f"Machine: {args.machine}")
     print(f"Estimated machine runtime: {args.runtime_seconds:g} seconds")
     print(f"Required session including overhead: {required_minutes} minutes")
     print(f"Selected appointment: {selected.name}")
