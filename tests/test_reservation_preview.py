@@ -76,7 +76,7 @@ class ReservationPreviewMainTests(unittest.TestCase):
             )
         ]
 
-        with patch("sys.argv", ["preview_nextcloud_reservation.py", "2220"]):
+        with patch("sys.argv", ["preview_nextcloud_reservation.py", "100W", "2220"]):
             with patch("sys.stderr"):
                 result = main()
 
