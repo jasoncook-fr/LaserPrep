@@ -136,11 +136,6 @@ def load_central_dataset(production_path, geometry_path, geometry_version=None):
             + numeric(geometry, "red_vector_mm")
             + numeric(geometry, "black_stroke_length_mm")
         )
-        group = (
-            (job.get("observation_group_id") or "").strip()
-            or (geometry.get("geometry_fingerprint") or "").strip()
-            or geometry_hash
-        )
         jct = (job.get("jct_curves") or "").strip().upper()
         optim = (job.get("optim_vectors") or "").strip().upper()
         row = {
@@ -152,8 +147,9 @@ def load_central_dataset(production_path, geometry_path, geometry_version=None):
             "vector_length_mm": vector,
             "total_segment_count": numeric(geometry, "total_segment_count"),
             "total_point_count": numeric(geometry, "total_point_count"),
-            "geometry_group": group,
+            "geometry_group": "",
             "geometry_fingerprint": geometry.get("geometry_fingerprint", ""),
+            "_observation_group_id": (job.get("observation_group_id") or "").strip(),
             "jct_condition_resolved": jct if jct in ("ON", "OFF") else "",
             "optim_vectors_resolved": optim if optim in ("ON", "OFF") else "",
             "runtime_source": job.get("runtime_source", ""),
@@ -166,6 +162,46 @@ def load_central_dataset(production_path, geometry_path, geometry_version=None):
             "geometry_extraction_version": selected_version,
         }
         merged.append(row)
+
+    # Build connected geometry groups from both sources of evidence. A
+    # fingerprint can join byte-different but path-identical SVGs; an explicit
+    # observation_group_id can join known equivalent variants with different
+    # path serialization. Using only one would split repeated geometry.
+    parent = list(range(len(merged)))
+
+    def find(index):
+        while parent[index] != index:
+            parent[index] = parent[parent[index]]
+            index = parent[index]
+        return index
+
+    def union(left, right):
+        a, b = find(left), find(right)
+        if a != b:
+            parent[b] = a
+
+    seen_group_keys = {}
+    for index, row in enumerate(merged):
+        fingerprint = row["geometry_fingerprint"] or row["source_svg_sha256"]
+        explicit_group = row["_observation_group_id"]
+        for key in (
+            f"fingerprint:{fingerprint}" if fingerprint else "",
+            f"observation:{explicit_group}" if explicit_group else "",
+        ):
+            if not key:
+                continue
+            if key in seen_group_keys:
+                union(index, seen_group_keys[key])
+            else:
+                seen_group_keys[key] = index
+
+    components = defaultdict(list)
+    for index, row in enumerate(merged):
+        components[find(index)].append(row["job_id"])
+    for index, row in enumerate(merged):
+        component_ids = components[find(index)]
+        row["geometry_group"] = "geometry-group:" + min(component_ids)
+        row.pop("_observation_group_id", None)
 
     merged.sort(key=lambda row: row["job_id"])
     if not merged:
