@@ -20,7 +20,7 @@ from drawing import Line
 DATA=ROOT/"data"/"cut_time_calibration"
 MASTER=DATA/"production_jobs_master.csv"
 GEOMETRY=DATA/"production_job_geometry_features.csv"
-VERSION="laserprep-svg-path-v2.2-relative-mm.1"
+VERSION="laserprep-svg-path-v2.2-relative-mm.2"
 FIELDS=[
 "job_id","source_svg_sha256","geometry_fingerprint","geometry_extraction_version",
 "extracted_at_utc","geometry_source","svg_path_count","total_point_count",
@@ -70,10 +70,24 @@ def polygon_area(group):
 
 def parse_colour(value):
     if value is None or value.strip().lower()=="none": return None
-    match=re.fullmatch(r"\s*#([0-9a-fA-F]{6})\s*",value)
+    names={"black":"#000000","blue":"#0000ff","red":"#ff0000","green":"#008000","white":"#ffffff"}
+    value=names.get(value.strip().lower(),value.strip())
+    match=re.fullmatch(r"#([0-9a-fA-F]{6})",value)
     if not match: return "unsupported"
     raw=match.group(1)
     return tuple(int(raw[i:i+2],16) for i in (0,2,4))
+
+def inline_style(element):
+    declarations={}
+    for item in element.attrib.get("style","").split(";"):
+        if ":" not in item: continue
+        key,value=item.split(":",1)
+        declarations[key.strip().lower()]=value.strip().replace("!important","").strip()
+    return declarations
+
+def effective_style_value(element,name,default=None):
+    declarations=inline_style(element)
+    return declarations.get(name,element.attrib.get(name,default))
 
 def unit_scale_to_mm(root):
     viewbox=root.attrib.get("viewBox","").replace(","," ").split()
@@ -99,6 +113,9 @@ def extract(data,job,filename,stamp,version):
         raise ValueError(f"{filename}: transform detected; extractor currently requires transform-free final SVG")
     if any(element.attrib.get("clip-path") for element in root.iter()):
         raise ValueError(f"{filename}: clipping detected; resolve clipping before geometry extraction")
+    if any(element.attrib.get("style") for element in root.iter()
+           if element.tag.split("}")[-1]!="path"):
+        raise ValueError(f"{filename}: inherited/group CSS styles are unsupported; write explicit path styles")
     parent_map={child:parent for parent in root.iter() for child in parent}
     def inside_definition(element):
         parent=parent_map.get(element)
@@ -109,17 +126,26 @@ def extract(data,job,filename,stamp,version):
         return False
     elements=[e for e in root.iter() if e.tag.split("}")[-1]=="path"
               and e.attrib.get("d","").strip() and not inside_definition(e)]
-    if any(element.attrib.get("style") or element.attrib.get("class") for element in elements):
-        raise ValueError(f"{filename}: CSS style/class attributes are unsupported; use explicit path stroke/fill attributes")
-    signature=[(e.attrib.get("stroke",""),e.attrib.get("fill",""),e.attrib["d"].strip()) for e in elements]
+    if any(element.attrib.get("class") for element in elements):
+        raise ValueError(f"{filename}: CSS class attributes are unsupported; resolve external styles first")
+    signature=[]
+    for element in elements:
+        stroke_value=effective_style_value(element,"stroke")
+        fill_value=effective_style_value(element,"fill")
+        if fill_value is None and (stroke_value is None or stroke_value.strip().lower()=="none"):
+            fill_value="#000000"
+        signature.append(((stroke_value or "").strip().lower(),
+                          (fill_value or "").strip().lower(),
+                          element.attrib["d"].strip()))
     fingerprint_data=json.dumps({"viewBox":root.attrib.get("viewBox",""),"scale_to_mm":scale,"paths":signature},separators=(",",":"),ensure_ascii=False).encode()
     fingerprint=hashlib.sha256(fingerprint_data).hexdigest()
     values={field:0 for field in FIELDS if field.endswith("_count") or field.endswith("_mm") or field.endswith("_mm2")}
     values["svg_path_count"]=len(elements); unsupported=[]
     for index,element in enumerate(elements,1):
-        stroke=parse_colour(element.attrib.get("stroke"))
-        fill_raw=element.attrib.get("fill")
-        fill=parse_colour(fill_raw if fill_raw is not None else ("#000000" if stroke is None else "none"))
+        stroke_value=effective_style_value(element,"stroke")
+        fill_value=effective_style_value(element,"fill")
+        stroke=parse_colour(stroke_value)
+        fill=parse_colour(fill_value if fill_value is not None else ("#000000" if stroke is None else "none"))
         try: segments=list(parse_svg_path(element.attrib["d"].strip())[0])
         except Exception as exc:
             values["unsupported_path_count"]+=1; unsupported.append(f"path {index}: {exc}"); continue
@@ -144,7 +170,7 @@ def extract(data,job,filename,stamp,version):
         else: values["unclassified_path_count"]+=1
     for field in values:
         if field.endswith("_mm") or field.endswith("_mm2"): values[field]=round(values[field],6)
-    notes=("Final LaserPrep SVG coordinates scaled to mm from root width/viewBox; parser v2.2 relative-command support; cubic lengths use composite Simpson integration (64 intervals); black fill area uses 32-step cubic flattening and sums subpath areas (compound holes are not subtracted). Path order/style retained. No transforms detected.")
+    notes=("Final LaserPrep SVG coordinates scaled to mm from root width/viewBox; parser v2.2 relative-command support; inline path style overrides presentation attributes for stroke/fill; cubic lengths use composite Simpson integration (64 intervals); black fill area uses 32-step cubic flattening and sums subpath areas (compound holes are not subtracted). Path order/style retained. No transforms detected.")
     if unsupported: notes+=" Unsupported path data: "+"; ".join(unsupported[:5])
     return {"job_id":job["job_id"],"source_svg_sha256":hashlib.sha256(data).hexdigest(),
             "geometry_fingerprint":fingerprint,"geometry_extraction_version":version,
