@@ -11,6 +11,9 @@ Validate the ledgers before analysis:
 ```bash
 python tools/validate_cut_time_datasets.py
 python tools/validate_cut_time_datasets.py --intake path/to/intake.csv
+python tools/append_production_runtime_observations.py path/to/intake.csv
+# Review the dry run, then explicitly append:
+python tools/append_production_runtime_observations.py path/to/intake.csv --apply
 ```
 
 ## Dataset streams
