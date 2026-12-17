@@ -338,6 +338,12 @@ This is an optional, site-specific workaround. The permanent solution is for the
 
 ---
 
+## Nextcloud Reservations
+
+Development notes, verified Nextcloud behaviour, read-only diagnostics, and the planned integration sequence are documented in [Nextcloud Reservations — Development Guide](docs/NEXTCLOUD_RESERVATIONS.md). The reservation integration is currently groundwork only; student booking invitations are not yet connected to the processing workflow.
+
+---
+
 ## Installation
 
 LaserPrep is currently developed and packaged for Linux.
