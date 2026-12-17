@@ -146,3 +146,6 @@ These observations use the same SVG geometry, but different machines and vector-
 The SVG path geometry was verified identical between these two files. The Shapely prototype uses union-based geometry for the black filled paths in these specimens. The estimated times remain conditional on the CLI settings supplied for these runs (100% fill speed, Normal scan), which were not independently confirmed as the actual machine settings. The estimator substantially underpredicts both runtimes. The 100W estimate is higher than the 60W estimate despite identical geometry; this is an artifact of the current regression coefficients, not evidence that the 100W machine is slower.
 
 No calibration coefficients were changed. These entries should be treated as validation observations, not calibration points.
+## LCF profile matching rules
+
+The profile selection and interpretation rules for this research are documented in [`../LCF_PROFILE_MATCHING_RULES.md`](../LCF_PROFILE_MATCHING_RULES.md). In brief: when an exact thickness profile is missing, use the next available thickness above it within the same machine and material family; analyze only the LCF `Power` and `Speed` values; and ignore `JointCurves` and `VectorOptimization`, which are managed manually. Record exact versus rounded-up profile matches and keep manually selected run settings separate from profile data.
