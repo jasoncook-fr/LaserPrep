@@ -122,10 +122,6 @@ class EventOverlapTests(unittest.TestCase):
         )
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
 class AvailabilityTests(unittest.TestCase):
     """Exercise slot calculation with synthetic events; no network access."""
 
@@ -234,3 +230,7 @@ class AvailabilityTests(unittest.TestCase):
         self.assertEqual(self.times(slots), ["10:00", "10:30"])
 
 
+
+
+if __name__ == "__main__":
+    unittest.main()
