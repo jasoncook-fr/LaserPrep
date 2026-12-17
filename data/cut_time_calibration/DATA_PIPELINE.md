@@ -21,7 +21,7 @@ Do not mix these layers or overwrite measured observations with derived values.
 
 | Data | Repository location | Meaning |
 |---|---|---|
-| Real machine runs | `data/cut_time_calibration/production_jobs_master.csv` | One row per actual production execution. Repeated runs of identical geometry remain separate rows. |
+| Real machine runs | `data/cut_time_calibration/production_jobs_master.csv` | One row per actual production execution. Repeated runs of identical geometry remain separate rows. |\n| Derived SVG geometry | `data/cut_time_calibration/production_job_geometry_features.csv` | One row per job and geometry-extraction version. Keeps re-extractions separate from measured runtime records. |
 | Controlled tests | `data/cut_time_calibration/controlled_tests_master.csv` | Deliberately designed tests; retain their test group and quality caveats. |
 | Original SVG assets | `data/cut_time_calibration/source_svgs/` | Exact SVG files used for geometry extraction or machine execution. Preserve the file bytes. |
 | Machine LCF profiles | `data/cut_time_calibration/lcf_files/{60W,100W}/` | Versioned profile source files. |
@@ -107,7 +107,7 @@ Do not calculate runtime from the filename. A filename duration may be used only
 ### 4. Extract geometry from the correct file
 
 - Prefer the exact final LaserPrep SVG used for the run.
-- Record `geometry_source` as `final_laserprep_svg`, `raw_svg`, `pdf_vector`, or another explicit source.
+- Record `geometry_source` as `final_laserprep_svg`, `raw_svg`, `pdf_vector`, or another explicit source.\n- Store extracted features in `production_job_geometry_features.csv`, keyed by `job_id`, exact SVG checksum and `geometry_extraction_version`. Do not overwrite the actual runtime ledger when geometry extraction is improved. A new parser version creates a new feature row for the same job.
 - Keep extraction method/version and warnings with derived outputs.
 - Do not put approximate/raw-SVG measurements into fields that imply final LaserPrep geometry.
 - Keep cut length, vector engraving length, filled area, path/segment counts and other features distinct by operation.
@@ -133,7 +133,7 @@ Resolve errors before adding intake rows to the master. Assign the next unused `
 
 ## How new observations may improve formulas
 
-1. Re-run geometry extraction and diagnostics against the enlarged source ledger.
+1. Re-run geometry extraction and diagnostics against the enlarged source ledger; write versioned outputs to the geometry feature ledger.
 2. Reconcile duplicates and group related geometries before splitting training and validation sets.
 3. Separate controlled tests from real production jobs. They answer different questions and should not be pooled blindly.
 4. Keep complete machine-cycle runtime distinct from laser-on time or isolated operation time.
