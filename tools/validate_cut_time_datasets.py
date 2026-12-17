@@ -33,8 +33,8 @@ CONTROLLED_REQUIRED = {
     "record_id", "machine", "measurement_type", "actual_time_seconds",
 }
 GEOMETRY_REQUIRED = {
-    "job_id", "source_svg_sha256", "geometry_extraction_version",
-    "geometry_source", "svg_path_count", "total_point_count",
+    "job_id", "source_svg_sha256", "geometry_fingerprint",
+    "geometry_extraction_version", "geometry_source", "svg_path_count", "total_point_count",
     "total_segment_count", "blue_cut_path_count", "blue_cut_straight_mm",
     "blue_cut_curve_mm", "green_vector_path_count", "green_vector_mm",
     "red_vector_path_count", "red_vector_mm", "black_stroke_path_count",
@@ -281,6 +281,9 @@ def validate_geometry(path: Path, master_path: Path, report: Report) -> None:
         source_hash = (row.get("source_svg_sha256") or "").strip().lower()
         if not SHA256_RE.fullmatch(source_hash):
             report.error(f"{prefix}: source_svg_sha256 must contain 64 hex characters")
+        geometry_fingerprint = (row.get("geometry_fingerprint") or "").strip().lower()
+        if not SHA256_RE.fullmatch(geometry_fingerprint):
+            report.error(f"{prefix}: geometry_fingerprint must contain 64 hex characters")
         master_hash = (jobs[job_id].get("source_svg_sha256") or "").strip().lower()
         if master_hash and source_hash and source_hash != master_hash:
             report.error(f"{prefix}: geometry checksum does not match production observation {job_id}")
