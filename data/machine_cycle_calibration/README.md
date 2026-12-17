@@ -155,11 +155,12 @@ Compare a deliberately simple additive candidate against the existing job-level 
 python tools/compare_decomposed_runtime_models.py /path/to/batch_runtime_summary.csv
 ```
 
-The candidate models complete-cycle duration as separate cut-length and vector-length contributions, plus a regularized adjustment for the four valid paired machine/OPT conditions (60W/100W × JcT ON/OFF). The condition labels represent the paired OPT/JcT states; they are not independent settings.
+The candidate models complete-cycle duration as separate cut-length and vector-length contributions, plus regularized adjustments for the four valid paired machine/OPT conditions (60W/100W × JcT ON/OFF). The condition labels represent the paired OPT/JcT states; they are not independent settings. The condition features use 60W/JcT ON as the reference and three indicator variables for the other conditions, avoiding four redundant indicators alongside an intercept.
 
 Outputs are written to `data/machine_cycle_calibration/decomposition_comparison/`:
 
-- `metrics.json`: same-fold leave-one-job-out and leave-one-condition-out scores for the baseline and additive candidate, plus full-data fitted terms.
+- `metrics.json`: same-fold leave-one-job-out and leave-one-condition-out scores for the baseline and additive candidate, per-condition scores, and full-data fitted terms.
 - `cross_validation_predictions.csv`: individual held-out predictions for both models.
+- `condition_metrics.csv`: validation errors grouped by model, validation method and held-out machine condition.
 
-All variants use fixed ridge alpha 1.0. The cut/vector coefficients are empirical complete-cycle contributions, not physical laser-on speeds. Condition adjustments and the fitted intercept are observational terms, not independently measured machine overhead; they may absorb material, thickness, driver-profile and other job differences. The dataset has only 17 eligible jobs across three observed conditions, so this is exploratory. No candidate is automatically selected and production estimation is unchanged.
+All variants use fixed ridge alpha 1.0. The cut/vector coefficients are empirical complete-cycle contributions, not physical laser-on speeds. Condition adjustments are regularized differences relative to the reference condition; the intercept is an observational term, not independently measured machine overhead. These terms may absorb material, thickness, driver-profile and other job differences. The dataset has only 17 eligible jobs across three observed conditions, so this is exploratory. No candidate is automatically selected and production estimation is unchanged.
