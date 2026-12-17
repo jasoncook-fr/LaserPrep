@@ -24,3 +24,10 @@ The colleague's workbook is now normalized under `data/machine_cycle_calibration
 The importer preserves the measured cells, records the currently blank conditions separately, and retains the material/colour profile values with unknown speed units. The confounded `bad distance` series are kept for reference but excluded from default summaries. Fill-test JcT is not specified and remains unknown.
 
 This new calibration layer does **not** feed the existing `integrated_time_estimator.py` or `booking_estimator.runtime_model`. In particular, separate full-cycle cut and fill measurements cannot safely be added together because shared overhead may be counted more than once. The data must first be reconciled with production-job validation and the remaining workbook metadata before any coefficients are promoted.
+
+
+## Source data and future calibration
+
+The source datasets, current code-to-data dependencies, observation intake procedure and model-promotion policy are documented in [data/cut_time_calibration/DATA_PIPELINE.md](data/cut_time_calibration/DATA_PIPELINE.md).
+
+Important: the controlled-test ledger currently informs the fill model and the provisional cut-rate function; the cut-rate function still selects a series whose reported distances are flagged as confounded. The production-job ledger, workbook-derived machine-cycle observations and LCF profile catalogue are not yet wired into this script. New production SVG observations should be appended through the documented intake workflow, but must not be used to silently change coefficients.
