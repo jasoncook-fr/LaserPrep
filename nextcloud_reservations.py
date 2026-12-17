@@ -81,6 +81,11 @@ class ReservationEvent:
 
     def overlaps(self, start: datetime, end: datetime) -> bool:
         """Return whether this event intersects [start, end)."""
+        values = (self.start, self.end, start, end)
+        if any(value.tzinfo is None or value.utcoffset() is None for value in values):
+            raise ValueError("Event and query datetimes must be timezone-aware")
+        if end <= start:
+            raise ValueError("Query end must be later than query start")
         return self.start < end and self.end > start
 
 
@@ -389,6 +394,9 @@ class NextcloudReservations:
         local, avoiding assumptions about Nextcloud's time-range semantics.
         Recurrence expansion is not yet implemented.
         """
+        for label, value in (("start", start), ("end", end)):
+            if value is not None and (value.tzinfo is None or value.utcoffset() is None):
+                raise ValueError(f"{label} must be timezone-aware")
         if start is not None and end is not None and end <= start:
             raise ValueError("end must be later than start")
 
