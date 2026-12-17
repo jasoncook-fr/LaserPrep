@@ -81,8 +81,17 @@ def select_geometry_version(geometry_rows, requested=None):
     if not versions:
         raise ValueError("Geometry ledger contains no extraction versions.")
     counts = Counter(row["geometry_extraction_version"] for row in geometry_rows)
-    # Prefer the version with greatest job coverage; lexical tie-break is stable.
-    return sorted(versions, key=lambda version: (-counts[version], version))[0]
+    latest = {
+        version: max(
+            row.get("extracted_at_utc", "")
+            for row in geometry_rows
+            if row.get("geometry_extraction_version") == version
+        )
+        for version in versions
+    }
+    # Prefer greatest job coverage; on a tie, prefer the most recently extracted
+    # version. This keeps a partial new extraction from displacing a full cohort.
+    return max(versions, key=lambda version: (counts[version], latest[version], version))
 
 
 def load_central_dataset(production_path, geometry_path, geometry_version=None):
