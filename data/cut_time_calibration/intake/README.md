@@ -12,7 +12,7 @@ Use `production_job_intake_template.csv` for each new batch of real machine runs
 6. Keep `profile_filename` for the profile actually loaded. Use `profile_candidate_filename` only for a catalogue match under `../LCF_PROFILE_MATCHING_RULES.md`.
 7. Record Optim. Vectors and JcT Courbes independently, and identify the source of each value.
 8. Run `python tools/validate_cut_time_datasets.py --intake path/to/intake.csv`.
-9. After review, assign the next unused JOB ID and append the validated records to `../production_jobs_master.csv`.
+9. Review the dry-run output from `python tools/append_production_runtime_observations.py path/to/intake.csv`. If correct, append with `--apply`; the tool assigns unused JOB IDs automatically and preserves existing observations.
 
 The template is intentionally permissive: it can hold incomplete intake records while geometry, runtime or settings are being confirmed. The master ledger is stricter. Only observations with a confirmed actual runtime should be promoted as production runtime records.
 
