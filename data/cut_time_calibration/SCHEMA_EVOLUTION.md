@@ -92,3 +92,9 @@ actual loaded LCF profile and actual manual settings remain pending/unknown. The
 candidate LCF profiles are catalogue matches only. The original source ZIP has not
 yet been committed, so the checksums do not imply the SVG bytes are already available
 in a fresh repository checkout.
+
+
+The production ledger was further extended with `machine_source` and `material_source`
+so machine identity and material/thickness provenance can be recorded independently.
+The eight new observations have user-confirmed machine identity from the filename
+convention, but filename-derived material metadata remains unverified.
