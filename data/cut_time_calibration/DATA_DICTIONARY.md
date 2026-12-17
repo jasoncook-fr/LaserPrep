@@ -84,3 +84,9 @@ The existing `profile_filename` remains reserved for the **actual loaded profile
 For new records, leave unknown settings and actual loaded profile blank. Filename markers may be retained in notes, but must not be silently promoted to confirmed operator settings.
 
 The intake template is `intake/production_job_intake_template.csv`. The validator is `tools/validate_cut_time_datasets.py`. See [DATA_PIPELINE.md](DATA_PIPELINE.md) and [intake/README.md](intake/README.md).
+
+
+- `machine_source`: provenance of machine identity, e.g. operator confirmation, machine log, or filename-only inference.
+- `material_source`: provenance of material family/thickness, e.g. operator confirmation, machine log, or filename-only inference.
+
+Do not assume that machine and material metadata have the same confidence. A confirmed runtime on the machine named in a filename can establish the machine while material/thickness remain filename-derived and unverified.
