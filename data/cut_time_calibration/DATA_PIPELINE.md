@@ -65,9 +65,11 @@ This is an implementation audit, not a recommendation to trust every current coe
 - Repeated geometry is held out as a group. The evaluator builds connected
   components from both explicit `observation_group_id` values and exact ordered-path
   `geometry_fingerprint` values, so either can join repeated geometry.
-- JcT condition models are included only when manual settings are independently
-  confirmed and have sufficient coverage across distinct geometries. Filename
-  markers and LCF JointCurves/VectorOptimization values are not used to fill blanks.
+- The condition candidate uses confirmed JcT state together with machine identity,
+  and only when it has sufficient coverage across distinct geometries. Optim.
+  Vectors remains separate run metadata and is not fitted as an independent effect
+  until it varies independently in the observations. Filename markers and LCF
+  JointCurves/VectorOptimization values are never used to fill blanks.
 - It is still research-only. Coefficients are fitted during each evaluation run
   and are not the booking estimator's deployed parameters. LCF Power/Speed are
   catalogued separately and are not yet model inputs.
@@ -183,14 +185,14 @@ The default validator checks the production ledger, controlled-test ledger and g
 
 ## Current geometry coverage
 
-The geometry feature ledger now contains 22 rows for production jobs
-JOB-0007 through JOB-0029, excluding JOB-0015. These were extracted from exact
-filename-matched SVGs in the supplied `forAnalysis.zip`, plus the separately
-uploaded 8m53 SVG used by JOB-0019 through JOB-0021. Every feature row has a
-matching SHA-256 in the production ledger.
+The geometry feature ledger contains 44 feature rows across two extraction
+versions for 22 production jobs (JOB-0007 through JOB-0014 and JOB-0016 through
+JOB-0029). These were extracted from exact filename-matched SVGs in the supplied
+`forAnalysis.zip`, plus the separately uploaded 8m53 SVG used by JOB-0019 through
+JOB-0021. Every feature row has a matching SHA-256 in the production ledger.
 
 The ledger retains two extraction versions: 22 historical rows at
-`laserprep-svg-path-v2.2-relative-mm.2` and 22 corrected rows at
+`laserprep-svg-path-v2.2-relative-mm.1` and 22 corrected rows at
 `laserprep-svg-path-v2.2-relative-mm.2` (44 feature rows total). Version .1 is
 marked `superseded_style_precedence`; the evaluator selects .2 by its later
 extraction timestamp. Version .2 applies inline SVG style precedence when resolving
@@ -234,8 +236,8 @@ geometry-group-out validation.
 | Distance (blue cut + vector length) | 22 | 321.1 s | 411.6 s | +1.4 s |
 | Geometry (distance + total segments) | 22 | 305.4 s | 398.6 s | +32.9 s |
 
-The segment-count extension modestly improves aggregate error in this small cohort,
-but individual residuals remain large. It also produces a zero-second prediction for JOB-0017 (actual 624 s) after
+The segment-count extension reduces MAE by about 4.9% and RMSE by about 3.2% in
+this small cohort, but individual residuals remain large. It also produces a zero-second prediction for JOB-0017 (actual 624 s) after
 negative regression output is clamped, which is a clear failure signal. The condition model is skipped because the three confirmed JcT
 observations represent only one geometry group. These results are exploratory;
 no coefficients are promoted to the booking estimator.
