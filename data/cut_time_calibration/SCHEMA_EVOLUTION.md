@@ -61,3 +61,34 @@ Both observations share `geometry_group_id=SAME-GEOMETRY-OPT-001`. Group-aware
 validation must hold them out together; do not allow one run into training while
 the other is tested. This is a dedicated controlled comparison, not a universal
 optimization coefficient and not two independent geometries.
+
+
+## 2026-12-17 production SVG intake expansion
+
+Extended `production_jobs_master.csv` additively from 29 to 41 columns. The original
+29 columns and all existing observations are preserved. Added:
+
+- `source_svg_path`, `source_archive`
+- `geometry_source`, `runtime_source`
+- `material_family`, `material_thickness_mm`
+- `profile_candidate_filename`, `profile_match_type`,
+  `profile_candidate_thickness_mm`, `profile_match_source`
+- `optim_vectors_source`, `jct_curves_source`
+
+The actual loaded profile remains in the legacy `profile_filename` field. Candidate
+profile matches are separate and must never be represented as proof of the profile
+actually loaded. The source path is blank when the exact SVG is not archived in this
+repository; a checksum can still identify the externally supplied source.
+
+Added a reusable intake template at `intake/production_job_intake_template.csv`,
+source-asset conventions at `source_svgs/README.md`, and the non-mutating validator
+`tools/validate_cut_time_datasets.py`. The validator checks identifiers, machine and
+runtime fields, checksums, profile-thickness consistency and source-file integrity.
+Legacy rows lacking newer provenance fields are retained and reported as warnings.
+
+Eight user-confirmed runtime observations were appended as JOB-0022 through JOB-0029.
+Their actual runtimes and source SVG checksums are recorded. Geometry extraction,
+actual loaded LCF profile and actual manual settings remain pending/unknown. Their
+candidate LCF profiles are catalogue matches only. The original source ZIP has not
+yet been committed, so the checksums do not imply the SVG bytes are already available
+in a fresh repository checkout.
