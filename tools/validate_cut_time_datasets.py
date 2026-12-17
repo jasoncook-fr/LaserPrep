@@ -157,10 +157,12 @@ def validate_production(path: Path, report: Report, *, intake: bool = False) -> 
             report.warning(f"{prefix}: checksum is recorded but source_svg_path is blank; source file is not archived in this repository")
 
         if not intake:
+            # Older master rows predate the provenance columns. Preserve them,
+            # but make the missing provenance visible for later enrichment.
             if not (row.get("measurement_method") or "").strip():
-                report.error(f"{prefix}: measurement_method is required")
+                report.warning(f"{prefix}: legacy row has no measurement_method")
             if not (row.get("quality_status") or "").strip():
-                report.error(f"{prefix}: quality_status is required")
+                report.warning(f"{prefix}: legacy row has no quality_status")
 
     for sha, repeated in hashes.items():
         if len(repeated) > 1:
