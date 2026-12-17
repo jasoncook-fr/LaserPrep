@@ -296,6 +296,22 @@ class AppointmentConfigurationDiscoveryTests(unittest.TestCase):
         )
         self.assertEqual(request.get_header("Ocs-apirequest"), "true")
 
+
+    def test_booking_url_uses_nextcloud_public_appointment_route(self):
+        config = AppointmentConfiguration(
+            config_id=1,
+            name="30 minute session",
+            length_seconds=1800,
+            increment_seconds=1800,
+            target_calendar_uri="laserprep-test",
+            visibility="PRIVATE",
+            token="private token/with?chars",
+        )
+        self.assertEqual(
+            config.get_booking_url("https://cloud.example/nextcloud/"),
+            "https://cloud.example/nextcloud/apps/calendar/appointment/private%20token%2Fwith%3Fchars",
+        )
+
     def test_empty_configuration_list_is_valid(self):
         payload = b'{"status":"success","data":[]}'
 
