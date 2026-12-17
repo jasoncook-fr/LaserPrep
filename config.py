@@ -39,8 +39,13 @@ RESERVATION_SESSION_OVERHEAD_MINUTES = 23
 # Appointment configurations are selected only from the matching calendar,
 # preventing a booking link for the wrong laser.
 RESERVATION_MACHINE_CALENDARS = {
-    "100W": "laserprep-test",
+    "100W": "laserprep-test",  # Stable CalDAV URI; visible name is below.
     "60W": "60w-laser",
+}
+
+# Human-readable calendar names as displayed in Nextcloud.
+RESERVATION_MACHINE_CALENDAR_NAMES = {
+    "100W": "100W-LASER",
 }
 
 # ============================================================
