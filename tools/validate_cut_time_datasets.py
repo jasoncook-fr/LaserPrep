@@ -25,7 +25,7 @@ DATA = ROOT / "data" / "cut_time_calibration"
 PRODUCTION_REQUIRED = {
     "job_id", "svg_filename", "machine", "actual_time_seconds",
     "source_svg_sha256", "measurement_method", "quality_status",
-    "source_svg_path", "runtime_source", "optim_vectors", "jct_curves",
+    "source_svg_path", "runtime_source", "machine_source", "material_source", "optim_vectors", "jct_curves",
     "profile_filename", "profile_candidate_filename", "profile_match_type",
     "material_family", "material_thickness_mm",
 }
