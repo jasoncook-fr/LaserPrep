@@ -87,7 +87,7 @@ class AppointmentConfigurationSelectionTests(unittest.TestCase):
             select_appointment_configuration(91, self.configurations, "laserprep-test")
 
     def test_rejects_empty_configuration_list(self):
-        with self.assertRaisesRegex(ValueError, "No Nextcloud"):
+        with self.assertRaisesRegex(LookupError, "No Nextcloud"):
             select_appointment_configuration(30, [], "laserprep-test")
 
     def test_rejects_invalid_required_duration(self):
