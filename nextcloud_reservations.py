@@ -20,6 +20,7 @@ from datetime import date, datetime, time, timedelta, timezone
 from pathlib import Path
 from typing import Optional
 from urllib.error import HTTPError, URLError
+from urllib.parse import quote
 from urllib.request import Request, urlopen
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
@@ -69,6 +70,16 @@ class AppointmentConfiguration:
     @property
     def duration_minutes(self) -> float:
         return self.length_seconds / 60
+
+    def get_booking_url(self, base_url: str) -> str:
+        """Build the public booking-page URL for this configuration.
+
+        Nextcloud Calendar 6.7.1 registers the public booking route as
+        /apps/calendar/appointment/{token}. The token is URL-encoded and
+        never included in the configuration's repr.
+        """
+        token = quote(self.token, safe="")
+        return f"{base_url.rstrip('/')}/apps/calendar/appointment/{token}"
 
 
 @dataclass
