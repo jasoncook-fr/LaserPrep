@@ -86,12 +86,14 @@ def select_appointment_duration_minutes(
 def select_appointment_configuration(
     required_session_minutes: int,
     configurations: Iterable[AppointmentConfiguration],
+    target_calendar_uri: str,
 ) -> AppointmentConfiguration:
-    """Return the shortest real Nextcloud configuration that fits.
+    """Return the shortest real configuration for one machine that fits.
 
+    Only configurations targeting target_calendar_uri are considered. This
+    keeps each machine's booking links isolated to its own Nextcloud calendar.
     The input must be the current configuration list read from Nextcloud.
-    No configuration is created or modified. If none is long enough, fail
-    rather than silently selecting a shorter booking.
+    No configuration is created or modified.
     """
     if isinstance(required_session_minutes, bool) or not isinstance(
         required_session_minutes, int
@@ -99,10 +101,18 @@ def select_appointment_configuration(
         raise TypeError("required_session_minutes must be an integer")
     if required_session_minutes <= 0:
         raise ValueError("required_session_minutes must be positive")
+    if not isinstance(target_calendar_uri, str) or not target_calendar_uri.strip():
+        raise ValueError("A target calendar URI must be supplied")
 
-    available = list(configurations)
+    available = [
+        item for item in configurations
+        if item.target_calendar_uri == target_calendar_uri
+    ]
     if not available:
-        raise ValueError("No Nextcloud appointment configurations are available")
+        raise LookupError(
+            f"No Nextcloud appointment configurations found for calendar "
+            f"{target_calendar_uri!r}"
+        )
 
     for configuration in available:
         duration = configuration.length_seconds
@@ -120,7 +130,8 @@ def select_appointment_configuration(
         longest = max(item.duration_minutes for item in available)
         raise ValueError(
             f"Required session ({required_session_minutes} min) exceeds "
-            f"the longest configured appointment ({longest:g} min)"
+            f"the longest configured appointment for calendar "
+            f"{target_calendar_uri!r} ({longest:g} min)"
         )
 
     return min(fitting, key=lambda item: (item.length_seconds, item.name.casefold()))
