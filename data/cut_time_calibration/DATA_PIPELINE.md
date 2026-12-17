@@ -129,12 +129,16 @@ Machine and material metadata have separate provenance fields. A confirmed machi
 - For final LaserPrep SVGs, calculate mm scale from root width/viewBox. Do not apply the PDF-importer's points-to-mm conversion to final exported SVGs that already use mm coordinates.
 - Keep extraction method/version, geometry fingerprint and warnings with derived outputs.
 - Re-extraction with a new parser version appends another feature row; it does not overwrite prior derived features or measured runtimes.
-- Run a dry-run first, then append explicitly:
+- After a new production row (for example JOB-0030) and its source checksum have
+been added to the master ledger, run a dry-run first, then append explicitly:
   ```bash
-  python tools/extract_production_job_geometry.py --archive /path/to/forAnalysis.zip --job-id JOB-0022 --job-id JOB-0023
-  python tools/extract_production_job_geometry.py --archive /path/to/forAnalysis.zip --job-id JOB-0022 --job-id JOB-0023 --apply
+  python tools/extract_production_job_geometry.py --archive /path/to/new_source_archive.zip --job-id JOB-0030
+  python tools/extract_production_job_geometry.py --archive /path/to/new_source_archive.zip --job-id JOB-0030 --apply
   ```
-  For archived repository SVGs, omit `--archive` and place the exact files under `source_svgs/`.
+  The default extraction version is the current style-aware parser version. For
+  archived repository SVGs, omit `--archive` and place the exact files under
+  `source_svgs/`. A job/version pair can only be appended once; use a new explicit
+  `--geometry-version` when deliberately re-extracting an existing job.
 - Do not put approximate/raw-SVG measurements into fields that imply final LaserPrep geometry.
 - Keep cut length, vector engraving length, filled area, path/segment counts and other features distinct by operation.
 - Geometry extraction can be repeated as the parser improves; retain each version so its effect on model performance can be evaluated.
