@@ -42,7 +42,7 @@ class ReservationPreviewMainTests(unittest.TestCase):
             )
         ]
 
-        with patch("sys.argv", ["preview_nextcloud_reservation.py", "2220"]):
+        with patch("sys.argv", ["preview_nextcloud_reservation.py", "100W", "2220"]):
             with patch("builtins.print") as mocked_print:
                 result = main()
 
@@ -52,8 +52,10 @@ class ReservationPreviewMainTests(unittest.TestCase):
             str(call.args[0]) if call.args else ""
             for call in mocked_print.call_args_list
         )
+        self.assertIn("Machine: 100W", output)
         self.assertIn("Required session including overhead: 60 minutes", output)
         self.assertIn("Selected appointment: 60 minute session", output)
+        self.assertIn("Target calendar: laserprep-test", output)
         self.assertIn(
             "https://cloud.example/apps/calendar/appointment/private-token",
             output,
