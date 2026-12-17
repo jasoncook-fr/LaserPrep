@@ -95,7 +95,7 @@ def _discover_features(rows):
 
 def _baseline_predictions(rows, method):
     if method == "leave_one_job_out":
-        folds = [(rows[:i] + rows[i + 1:], [row]) for i in range(len(rows))]
+        folds = [(rows[:i] + rows[i + 1:], [rows[i]]) for i in range(len(rows))]
     elif method == "leave_one_condition_out":
         conditions = sorted({(r["machine"], r["jct_condition"]) for r in rows})
         folds = []
