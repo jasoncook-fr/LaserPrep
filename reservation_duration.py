@@ -9,7 +9,10 @@ from __future__ import annotations
 import importlib
 import math
 from numbers import Real
-from typing import Iterable
+from typing import Iterable, TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from nextcloud_reservations import AppointmentConfiguration
 
 
 def calculate_required_session_minutes(machine_runtime_seconds: Real) -> int:
@@ -78,3 +81,46 @@ def select_appointment_duration_minutes(
         )
 
     return min(fitting)
+
+
+def select_appointment_configuration(
+    required_session_minutes: int,
+    configurations: Iterable[AppointmentConfiguration],
+) -> AppointmentConfiguration:
+    """Return the shortest real Nextcloud configuration that fits.
+
+    The input must be the current configuration list read from Nextcloud.
+    No configuration is created or modified. If none is long enough, fail
+    rather than silently selecting a shorter booking.
+    """
+    if isinstance(required_session_minutes, bool) or not isinstance(
+        required_session_minutes, int
+    ):
+        raise TypeError("required_session_minutes must be an integer")
+    if required_session_minutes <= 0:
+        raise ValueError("required_session_minutes must be positive")
+
+    available = list(configurations)
+    if not available:
+        raise ValueError("No Nextcloud appointment configurations are available")
+
+    for configuration in available:
+        duration = configuration.length_seconds
+        if isinstance(duration, bool) or not isinstance(duration, int):
+            raise TypeError("Configuration lengths must be integer seconds")
+        if duration <= 0:
+            raise ValueError("Configuration lengths must be positive")
+
+    fitting = [
+        configuration
+        for configuration in available
+        if configuration.length_seconds >= required_session_minutes * 60
+    ]
+    if not fitting:
+        longest = max(item.duration_minutes for item in available)
+        raise ValueError(
+            f"Required session ({required_session_minutes} min) exceeds "
+            f"the longest configured appointment ({longest:g} min)"
+        )
+
+    return min(fitting, key=lambda item: (item.length_seconds, item.name.casefold()))
