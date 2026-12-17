@@ -19,7 +19,7 @@ OPT_FIELDS = (
     "optim_vectors", "vector_optimization_condition",
     "vector_optimization", "optimization_vectors",
 )
-JCT_FIELDS = ("jct_curves", "jct_condition", "lcf_joint_curves_raw")
+JCT_FIELDS = ("jct_curves", "jct_condition")
 GROUP_FIELDS = ("observation_group_id", "geometry_group_id", "experiment_group")
 HASH_FIELDS = ("source_svg_sha256", "svg_sha256", "source_hash")
 FILE_FIELDS = ("file", "svg_filename", "filename", "source_file")
@@ -55,10 +55,6 @@ def normalize_toggle(value, kind):
         if text in {"off", "0", "false", "no", "jct off",
                     "jct courbes off", "joint curves off"}:
             return "OFF"
-        if text in {"0.0", "0"}:
-            return "OFF"
-        if text in {"1.0", "1"}:
-            return "ON"
     if kind == "optim":
         if re.search(r"\b(on|enabled)\b", text) and "off" not in text:
             return "ON"
@@ -218,6 +214,7 @@ def audit_rows(rows):
         "rows": audited,
         "limitations": [
             "A file SHA-256 identifies a document, not necessarily its vector geometry.",
+            "lcf_joint_curves_raw is deliberately not treated as a JcT toggle; it is a raw geometry/feature field, not an explicit condition label.",
             "Only the explicitly documented SAME-GEOMETRY-OPT-001 filename pair is grouped by verified path geometry when hashes differ.",
             "Other geometry variants require a supplied observation_group_id/geometry_group_id or canonical geometry fingerprint.",
             "This audit does not fit, select, or validate an estimator.",
