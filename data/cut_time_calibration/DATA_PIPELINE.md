@@ -62,9 +62,9 @@ This is an implementation audit, not a recommendation to trust every current coe
 - The evaluator selects one geometry extraction version per run; it does not mix
   parser versions. It derives cut length from blue straight + curve length and
   vector length from green + red + black-stroke length.
-- Repeated geometry is held out as a group. The evaluator uses
-  `observation_group_id` when supplied, otherwise the exact ordered-path
-  `geometry_fingerprint`.
+- Repeated geometry is held out as a group. The evaluator builds connected
+  components from both explicit `observation_group_id` values and exact ordered-path
+  `geometry_fingerprint` values, so either can join repeated geometry.
 - JcT condition models are included only when manual settings are independently
   confirmed and have sufficient coverage across distinct geometries. Filename
   markers and LCF JointCurves/VectorOptimization values are not used to fill blanks.
@@ -177,28 +177,55 @@ The default validator checks the production ledger, controlled-test ledger and g
 7. Save predictions, residuals, model parameters, training-data identifiers and source commit together.
 8. Promote a model only after review. Never update production coefficients automatically when a new row is added.
 
-## Current eight added observations
+## Current geometry coverage
 
-Eight user-confirmed machine runtimes are recorded as JOB-0022 through JOB-0029. Their
-source SVG checksums match the supplied `forAnalysis.zip`. Geometry is now extracted
-and stored in `production_job_geometry_features.csv` at version
-`laserprep-svg-path-v2.2-relative-mm.1`.
+The geometry feature ledger now contains 22 rows for production jobs
+JOB-0007 through JOB-0029, excluding JOB-0015. These were extracted from exact
+filename-matched SVGs in the supplied `forAnalysis.zip`, plus the separately
+uploaded 8m53 SVG used by JOB-0019 through JOB-0021. Every feature row has a
+matching SHA-256 in the production ledger.
 
-The eight observations form five exact ordered-path geometry groups:
-- JOB-0022, JOB-0026 and JOB-0027 share one geometry fingerprint.
-- JOB-0023 and JOB-0025 share a second geometry fingerprint.
-- JOB-0024, JOB-0028 and JOB-0029 each have distinct fingerprints.
+Extraction version:
+`laserprep-svg-path-v2.2-relative-mm.1`
 
-The SVG filenames and manual OPT_ON/OFF markers are not used to infer actual
-Optim. Vectors or JcT Courbes states. Those settings remain blank, so the condition
-model is currently ineligible. Machine identity is user-confirmed from the filename
-convention; material family/thickness remain filename-derived and unverified.
-Actual loaded LCF profiles remain unknown; candidate matches are catalogue-only.
+The 22 observations form 16 geometry groups:
+- JOB-0019, JOB-0020, JOB-0021, JOB-0022, JOB-0026 and JOB-0027 share one exact
+  ordered-path geometry fingerprint.
+- JOB-0023 and JOB-0025 share a second fingerprint.
+- The other 14 observations have distinct fingerprints.
 
-The source ZIP itself is still not committed to GitHub. The geometry features and
-checksums are committed, but a fresh checkout cannot re-extract these original SVGs
-until the exact assets are archived under `source_svgs/` or the archive is supplied
-again.
+JOB-0001 through JOB-0006 have no source SVGs in the supplied archive. JOB-0015
+remains without a feature row because the archived filename does not exactly match
+the production ledger filename; it should be linked only after the source identity
+is verified. The exact SVG bytes are still not committed to GitHub. Checksums and
+archive provenance are recorded, but a fresh checkout cannot re-extract these files
+until they are placed under `source_svgs/` or supplied again.
+
+Manual machine settings remain distinct from filename markers. JOB-0019 through
+JOB-0021 have confirmed JcT/Optim. Vectors metadata, but all three belong to the
+same geometry group. That is insufficient independent geometry coverage for a
+condition-effect model, so the evaluator skips that model. Other blank settings
+remain unknown. Material family/thickness for JOB-0022 through JOB-0029 remain
+filename-derived and unverified; actual loaded LCF profiles remain unknown and
+catalogue candidates are not treated as loaded profiles.
+
+## First central-ledger evaluation
+
+The research evaluator was redirected to the two central ledgers and evaluated
+22 joined production observations across 16 geometry groups using leave-one-
+geometry-group-out validation.
+
+| Candidate | n | MAE | RMSE | Bias |
+|---|---:|---:|---:|---:|
+| Distance (blue cut + vector length) | 22 | 321.8 s | 411.9 s | +0.9 s |
+| Geometry (distance + total segments) | 22 | 303.2 s | 396.9 s | +31.9 s |
+
+The segment-count extension modestly improves aggregate error in this small cohort,
+but individual residuals remain large. It also produces a zero-second prediction
+for one real job after negative regression output is clamped, which is a clear
+failure signal. The condition model is skipped because the three confirmed JcT
+observations represent only one geometry group. These results are exploratory;
+no coefficients are promoted to the booking estimator.
 
 ## Non-goals
 
