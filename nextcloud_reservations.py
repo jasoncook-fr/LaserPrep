@@ -457,7 +457,6 @@ class NextcloudReservations:
 
     def get_appointment_configurations(
         self,
-        refresh: bool = True,
     ) -> list[AppointmentConfiguration]:
         """Read appointment configurations from the Calendar app.
 
