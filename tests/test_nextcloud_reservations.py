@@ -1,8 +1,10 @@
 import unittest
+from unittest.mock import patch
 from datetime import datetime, time, timezone
 from zoneinfo import ZoneInfo
 
 from nextcloud_reservations import (
+    AppointmentConfiguration,
     ICalProperty,
     ReservationEvent,
     parse_ical_datetime,
@@ -230,6 +232,132 @@ class AvailabilityTests(unittest.TestCase):
         self.assertEqual(self.times(slots), ["10:00", "10:30"])
 
 
+
+class AppointmentConfigurationDiscoveryTests(unittest.TestCase):
+    def make_client(self):
+        client = NextcloudReservations.__new__(NextcloudReservations)
+        client.base_url = "https://nextcloud.example"
+        client.ssl_context = None
+        client.timeout = 5
+        client.username = "test-user"
+        client.password = "not-a-real-password"
+        return client
+
+    def test_discovers_and_sorts_configurations_without_exposing_tokens(self):
+        payload = b"""{
+            "status": "success",
+            "data": [
+                {
+                    "id": 2,
+                    "name": "60 minute session",
+                    "length": 3600,
+                    "increment": 1800,
+                    "targetCalendarUri": "laserprep-test",
+                    "visibility": "PRIVATE",
+                    "token": "private-token-60"
+                },
+                {
+                    "id": 1,
+                    "name": "30 minute session",
+                    "length": 1800,
+                    "increment": 1800,
+                    "targetCalendarUri": "laserprep-test",
+                    "visibility": "PRIVATE",
+                    "token": "private-token-30"
+                }
+            ]
+        }"""
+
+        class Response:
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *args):
+                return False
+
+            def read(self):
+                return payload
+
+        client = self.make_client()
+        with patch("nextcloud_reservations.urlopen", return_value=Response()) as mocked:
+            configs = client.get_appointment_configurations()
+
+        self.assertEqual([item.duration_minutes for item in configs], [30, 60])
+        self.assertEqual(configs[0].name, "30 minute session")
+        self.assertEqual(configs[0].target_calendar_uri, "laserprep-test")
+        self.assertEqual(configs[0].token, "private-token-30")
+        self.assertNotIn("private-token-30", repr(configs[0]))
+
+        request = mocked.call_args.args[0]
+        self.assertEqual(request.method, "GET")
+        self.assertEqual(
+            request.full_url,
+            "https://nextcloud.example/apps/calendar/v1/appointment_configs",
+        )
+        self.assertEqual(request.get_header("Ocs-apirequest"), "true")
+
+    def test_empty_configuration_list_is_valid(self):
+        payload = b'{"status":"success","data":[]}'
+
+        class Response:
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *args):
+                return False
+
+            def read(self):
+                return payload
+
+        client = self.make_client()
+        with patch("nextcloud_reservations.urlopen", return_value=Response()):
+            self.assertEqual(client.get_appointment_configurations(), [])
+
+    def test_rejects_unsuccessful_or_malformed_response(self):
+        payload = b'{"status":"failure","data":[]}'
+
+        class Response:
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *args):
+                return False
+
+            def read(self):
+                return payload
+
+        client = self.make_client()
+        with patch("nextcloud_reservations.urlopen", return_value=Response()):
+            with self.assertRaises(RuntimeError):
+                client.get_appointment_configurations()
+
+    def test_rejects_configuration_missing_booking_token(self):
+        payload = b"""{
+            "status":"success",
+            "data":[{
+                "id":1,
+                "name":"30 minute session",
+                "length":1800,
+                "increment":1800,
+                "targetCalendarUri":"laserprep-test",
+                "visibility":"PRIVATE"
+            }]
+        }"""
+
+        class Response:
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *args):
+                return False
+
+            def read(self):
+                return payload
+
+        client = self.make_client()
+        with patch("nextcloud_reservations.urlopen", return_value=Response()):
+            with self.assertRaises(RuntimeError):
+                client.get_appointment_configurations()
 
 
 if __name__ == "__main__":
