@@ -90,3 +90,31 @@ The intake template is `intake/production_job_intake_template.csv`. The validato
 - `material_source`: provenance of material family/thickness, e.g. operator confirmation, machine log, or filename-only inference.
 
 Do not assume that machine and material metadata have the same confidence. A confirmed runtime on the machine named in a filename can establish the machine while material/thickness remain filename-derived and unverified.
+
+
+## Versioned derived geometry features (`production_job_geometry_features.csv`)
+
+This table stores geometry extraction results separately from actual machine-run observations.
+It permits a job's geometry to be re-extracted with a newer parser without changing its
+measured runtime or overwriting earlier feature calculations.
+
+- `job_id`: foreign key to `production_jobs_master.csv`.
+- `source_svg_sha256`: checksum of the exact SVG from which features were extracted; must match the linked production row.
+- `geometry_extraction_version`: parser/tool version or immutable code revision.
+- `extracted_at_utc`: extraction timestamp.
+- `geometry_source`: final LaserPrep SVG, raw SVG, PDF vector source, etc.
+- `svg_path_count`, `total_point_count`, `total_segment_count`: structural geometry features.
+- `blue_cut_path_count`, `blue_cut_straight_mm`, `blue_cut_curve_mm`: blue cutting geometry.
+- `green_vector_path_count`, `green_vector_mm`: green vector engraving geometry.
+- `red_vector_path_count`, `red_vector_mm`: red vector engraving geometry.
+- `black_stroke_path_count`, `black_stroke_length_mm`: black stroked geometry, kept distinct from filled area.
+- `black_fill_path_count`, `black_fill_area_mm2`: black filled geometry.
+- `unclassified_path_count`, `unsupported_path_count`: incomplete or unmapped geometry indicators.
+- `transform_detected`, `unit_scale_to_mm`: SVG transform/unit context.
+- `geometry_quality_status`: completeness/quality of this extraction.
+- `notes`: warnings and extraction caveats.
+
+The logical uniqueness key is (`job_id`, `geometry_extraction_version`). A newer
+extraction adds another row; it does not replace the previous version. The same source
+SVG may also be associated with multiple actual runs, which remain separate production
+ledger rows and may share an observation group.
