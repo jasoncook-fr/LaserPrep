@@ -144,9 +144,11 @@ can apply them safely.
 - `geometry_quality_status=ok` means all path commands were parsed and no SVG
   transforms were detected; it does not imply that every derived metric is exact.
 
-The current geometry ledger contains eight extracted production observations,
-JOB-0022 through JOB-0029, at extraction version
-`laserprep-svg-path-v2.2-relative-mm.1`. Their source SVG checksums match the
-production ledger. The original `forAnalysis.zip` remains an external conversation
-upload and is not committed to the repository; `source_svg_path` therefore remains
-blank until the exact SVG assets are archived in the repository.
+The current geometry ledger contains 22 extracted production observations at
+version `laserprep-svg-path-v2.2-relative-mm.1`: JOB-0007 through JOB-0014,
+JOB-0016 through JOB-0029. All source SVG checksums match the production ledger.
+JOB-0019 through JOB-0021 use the separately uploaded 8m53 SVG; the other newly
+enriched records use exact filename matches from `forAnalysis.zip`. JOB-0001
+through JOB-0006 and JOB-0015 remain without feature rows. The source SVG bytes
+are not committed to the repository, so `source_svg_path` remains blank until
+the exact assets are archived under `source_svgs/`.
