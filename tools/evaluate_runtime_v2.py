@@ -104,6 +104,14 @@ def load_central_dataset(production_path, geometry_path, geometry_version=None):
 
     merged = []
     skipped = []
+    for job in production_rows:
+        job_id = (job.get("job_id") or "").strip()
+        if job_id and job_id not in geometry_by_id and optional_numeric(
+            job, "actual_time_seconds"
+        ) is not None:
+            skipped.append(
+                f"{job_id}: no geometry row for extraction version {selected_version}"
+            )
     for job_id, geometry in geometry_by_id.items():
         job = production_by_id.get(job_id)
         if job is None:
@@ -385,7 +393,7 @@ def main():
             "The research evaluator reads the production and geometry ledgers directly; no batch-summary or audit CSV is required.",
             "Target is complete machine-cycle runtime, not laser-on time.",
             "Repeated geometry groups are held out together.",
-            "Geometry groups use observation_group_id when supplied, otherwise the exact ordered-path geometry fingerprint.",
+            "Geometry groups are connected components of explicit observation_group_id and exact ordered-path geometry_fingerprint; either source can join repeated geometry.",
             "The fingerprint is a strict source-geometry signature, not a general topological-equivalence detector.",
             "JcT and Optim Vectors are used only when independently confirmed in the production ledger.",
             "LCF Power/Speed are not yet model inputs; actual loaded profile remains distinct from catalogue candidates.",
