@@ -147,6 +147,23 @@ Outputs are written to `data/machine_cycle_calibration/real_job_rate_diagnostics
 
 The analysis uses the same eligible 17 complete vector-only jobs. Seconds per kilometre are **whole-cycle descriptive ratios**, not physical cutting or vector speeds; the runtime includes both blue cutting and green vector work. Condition groups are small and uneven, so this is a diagnostic only. It does not select a model or change production estimation.
 
+### Experimental SVG structure and operation-distribution diagnostics
+
+Run:
+
+```bash
+python tools/diagnose_svg_structure_runtime.py /path/to/batch_runtime_summary.csv
+```
+
+Outputs are written to `data/machine_cycle_calibration/svg_structure_diagnostics/`:
+
+- `metrics.json`: discovered geometry/operation columns and their exploratory correlations with cross-validated absolute prediction error.
+- `cross_validation_structure_errors.csv`: held-out predictions joined to job structure metadata.
+- `structure_comparison_by_job.csv`: baseline and additive prediction errors side by side.
+- `job_structure_features.csv`: one row per eligible job with discovered numeric structure/operation fields.
+
+The script discovers numeric batch-summary columns whose names suggest SVG paths, elements, segments, curves, colours, layers, fills, or operations. This is intentionally heuristic; inspect the discovered field names and their definitions before interpreting them. It does not assume that a colour or layer is necessarily a machine operation. It uses the same eligible vector-only jobs and cross-validation folds as the existing candidates. It does not add features to either model, tune coefficients, or change production estimation. With 17 jobs, correlations are exploratory only.
+
 ### Experimental job-level runtime error diagnostics
 
 Run the cross-validated per-job diagnostic:
