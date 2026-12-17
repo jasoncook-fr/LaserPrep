@@ -8,7 +8,8 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from booking_estimator.decomposed_runtime_candidate import (
-    CONDITIONS, feature_vector, fit_model, predict, cross_validate,
+    CONDITIONS, REFERENCE_CONDITION, feature_vector, fit_model, predict,
+    cross_validate,
 )
 
 
@@ -24,12 +25,17 @@ def make_row(index, machine="60W", condition="JcT ON"):
 
 
 class DecomposedRuntimeCandidateTests(unittest.TestCase):
-    def test_feature_vector_separates_operations_and_condition(self):
+    def test_reference_condition_is_encoded_as_zero_adjustment(self):
+        row = make_row(1)
+        self.assertEqual(feature_vector(row), [0.0073, 0.00325, 0.0, 0.0, 0.0])
+        self.assertEqual(REFERENCE_CONDITION, ("60W", "JcT ON"))
+
+    def test_non_reference_condition_uses_one_indicator(self):
         row = make_row(1, machine="100W", condition="JcT OFF")
         features = feature_vector(row)
         self.assertEqual(features[0], 0.0073)
         self.assertEqual(features[1], 0.00325)
-        self.assertEqual(features[2:], [0.0, 0.0, 0.0, 1.0])
+        self.assertEqual(features[2:], [0.0, 0.0, 1.0])
         self.assertEqual(len(CONDITIONS), 4)
 
     def test_fit_and_predict_produce_nonnegative_runtime(self):
@@ -41,6 +47,7 @@ class DecomposedRuntimeCandidateTests(unittest.TestCase):
         model = fit_model(rows)
         self.assertEqual(model["training_observations"], 12)
         self.assertTrue(model["not_for_production"])
+        self.assertEqual(model["model_version"], 2)
         self.assertGreaterEqual(predict(model, rows[0]), 0)
 
     def test_leave_one_job_out_scores_each_job(self):
