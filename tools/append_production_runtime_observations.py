@@ -61,6 +61,7 @@ def main() -> int:
         return 1
 
     report = Report()
+    validate_production(args.master, report)
     validate_production(args.intake, report, intake=True)
     for warning in report.warnings:
         print(f"WARNING: {warning}")
@@ -79,7 +80,7 @@ def main() -> int:
             (row.get("svg_filename") or "").strip(),
             (row.get("source_svg_sha256") or "").strip().lower(),
             (row.get("machine") or "").strip(),
-            (row.get("actual_time_seconds") or "").strip(),
+            f"{float((row.get('actual_time_seconds') or '0').strip()):.6f}",
         )
         for row in master_rows
     }
@@ -123,7 +124,7 @@ def main() -> int:
             row["svg_filename"],
             row["source_svg_sha256"].lower(),
             row["machine"],
-            row["actual_time_seconds"],
+            f"{float(row['actual_time_seconds']):.6f}",
         )
         if fingerprint in fingerprints:
             print(
