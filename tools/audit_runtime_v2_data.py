@@ -173,12 +173,27 @@ def audit_rows(rows):
         condition = (row.get("machine", ""), "JcT " + str(jct) if jct else "JcT UNKNOWN",
                      "Optim. Vectors " + str(optim) if optim else "Optim. Vectors UNKNOWN")
         condition_counts[condition] += 1
-        groups[group].append(filename or "CSV row " + str(index))
+        groups[group].append({
+            "file": filename, "csv_row": index, "actual_runtime_seconds": actual,
+            "machine": row.get("machine", ""), "jct": jct or "",
+            "jct_source": row.get("jct_source", ""),
+            "optim_vectors": optim or "",
+            "optim_vectors_source": row.get("vector_optimization_source", ""),
+            "material_code": row.get("material_code", ""),
+            "material_thickness_mm": row.get("material_thickness_mm", ""),
+            "lcf_profile_file": row.get("lcf_profile_file", ""),
+        })
 
         audited.append({
             "csv_row": index, "file": filename, "machine": row.get("machine", ""),
             "actual_runtime_seconds": actual, "jct_condition_resolved": jct or "",
-            "optim_vectors_resolved": optim or "", "geometry_group": group,
+            "jct_source": row.get("jct_source", ""),
+            "optim_vectors_resolved": optim or "",
+            "vector_optimization_source": row.get("vector_optimization_source", ""),
+            "material_code": row.get("material_code", ""),
+            "material_thickness_mm": row.get("material_thickness_mm", ""),
+            "lcf_profile_file": row.get("lcf_profile_file", ""),
+            "geometry_group": group,
             "geometry_group_source": group_source,
             "baseline_eligible": baseline_eligible,
             "baseline_exclusion_reasons": ";".join(reasons),
