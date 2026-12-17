@@ -87,11 +87,11 @@ runtime fields, checksums, profile-thickness consistency and source-file integri
 Legacy rows lacking newer provenance fields are retained and reported as warnings.
 
 Eight user-confirmed runtime observations were appended as JOB-0022 through JOB-0029.
-Their actual runtimes and source SVG checksums are recorded. Geometry extraction,
-actual loaded LCF profile and actual manual settings remain pending/unknown. Their
-candidate LCF profiles are catalogue matches only. The original source ZIP has not
-yet been committed, so the checksums do not imply the SVG bytes are already available
-in a fresh repository checkout.
+Their actual runtimes and source SVG checksums are recorded. Geometry has since been
+extracted for these jobs and for additional earlier production records. Actual loaded
+LCF profiles and unconfirmed manual settings remain unknown; candidate LCF profiles
+are catalogue matches only. The original source ZIP has not been committed, so the
+checksums do not imply the SVG bytes are available in a fresh repository checkout.
 
 
 The production ledger was further extended with `machine_source` and `material_source`
@@ -127,9 +127,10 @@ stroke/fill styling, viewBox and unit scale. It allows byte-different SVG docume
 with exactly matching ordered path geometry to share a validation group, without
 claiming general topological equivalence.
 
-Populated eight versioned geometry rows for JOB-0022 through JOB-0029 using
-`laserprep-svg-path-v2.2-relative-mm.1`. The extraction parser now supports relative
-M/L/H/V/C/Z commands and explicitly rejects unsupported commands and transforms.
+Populated 22 versioned geometry rows for JOB-0007 through JOB-0014 and JOB-0016
+through JOB-0029 using `laserprep-svg-path-v2.2-relative-mm.1`. The extraction
+parser now supports relative M/L/H/V/C/Z commands and explicitly rejects unsupported
+commands and transforms.
 The geometry ledger remains separate from measured runtime records.
 
 Updated `tools/evaluate_runtime_v2.py` to join the production and geometry ledgers
@@ -138,3 +139,10 @@ batch-summary or audit CSVs. It selects a single extraction version, groups repe
 geometry, and includes manual condition effects only when their values are confirmed
 and sufficiently represented. This is a research-only data-path change; no production
 estimator coefficients were modified.
+
+
+The geometry feature ledger now contains 22 rows for JOB-0007 through JOB-0014 and
+JOB-0016 through JOB-0029. Exact source SVG checksums were added to the production
+ledger for the previously un-hashed rows, with archive provenance recorded. JOB-0001
+through JOB-0006 and JOB-0015 remain without versioned geometry features because the
+matching source assets are unavailable or not yet linked with verified identity.
