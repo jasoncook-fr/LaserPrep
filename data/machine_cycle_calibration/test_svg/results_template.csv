@@ -1,0 +1,1 @@
+run_id,file,geometry,segments_nominal,speed_pct,repeat,machine_power_w,jct,material,thickness_mm,software_reported_points,software_reported_segments,software_reported_path_length_mm,cycle_time_s,measurement_start_definition,measurement_end_definition,interruptions_or_notes
