@@ -123,15 +123,23 @@ def grouped_summary(vector_rows):
 
 def matched_contrasts(vector_rows):
     """Calculate paired differences; do not impute absent factorial cells."""
-    usable = [r for r in vector_rows if r["quality_flag"] == "unflagged"]
-    index = {}
-    for row in usable:
-        key = (
-            row["machine"], row["optimization"], row["speed_percent"],
-            row["segment_count"], row["spline_fraction"],
-        )
-        index[key] = row
+    # Keep flagged observations in geometry/segment contrasts. Exclude them
+    # only from speed-response comparisons, where the repeated value matters.
+    usable = list(vector_rows)
+    speed_usable = [r for r in usable if r["quality_flag"] == "unflagged"]
 
+    def make_index(rows):
+        result = {}
+        for row in rows:
+            key = (
+                row["machine"], row["optimization"], row["speed_percent"],
+                row["segment_count"], row["spline_fraction"],
+            )
+            result[key] = row
+        return result
+
+    index = make_index(usable)
+    speed_index = make_index(speed_usable)
     contrasts = []
 
     # Spline-composition effect relative to all-line geometry.
@@ -189,14 +197,14 @@ def matched_contrasts(vector_rows):
         })
 
     # Speed response relative to 100%, matched on machine, JcT, segments and mix.
-    for row in usable:
+    for row in speed_usable:
         if row["speed_percent"] in (None, 100):
             continue
         baseline_key = (
             row["machine"], row["optimization"], 100.0,
             row["segment_count"], row["spline_fraction"],
         )
-        baseline = index.get(baseline_key)
+        baseline = speed_index.get(baseline_key)
         if baseline is None:
             continue
         delta = row["actual_time_seconds"] - baseline["actual_time_seconds"]
