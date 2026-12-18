@@ -468,7 +468,7 @@ def main():
         print(f"{item['model']} / {item['n']} / {item['mae_s']:.1f} / "
               f"{item['rmse_s']:.1f} / {item['bias_s']:.1f}")
     if holdout_rows:
-        print("\\nIndependent holdout — model / n / MAE s / RMSE s / bias s")
+        print("\nIndependent holdout — model / n / MAE s / RMSE s / bias s")
         for item in holdout_summaries:
             if item["n"]:
                 print(f"{item['model']} / {item['n']} / {item['mae_s']:.1f} / "
