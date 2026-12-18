@@ -187,6 +187,22 @@ def load_central_dataset(production_path, geometry_path, geometry_version=None):
         )
         jct = (job.get("jct_curves") or "").strip().upper()
         optim = (job.get("optim_vectors") or "").strip().upper()
+        material_family = (job.get("material_family") or "").strip()
+        material_thickness = (job.get("material_thickness_mm") or "").strip()
+        loaded_profile = (job.get("profile_filename") or "").strip()
+        missing_conditions = []
+        if not machine:
+            missing_conditions.append("machine")
+        if not material_family:
+            missing_conditions.append("material_family")
+        if not material_thickness:
+            missing_conditions.append("material_thickness_mm")
+        if not loaded_profile:
+            missing_conditions.append("actual_loaded_lcf_profile")
+        if jct not in ("ON", "OFF"):
+            missing_conditions.append("jct_curves")
+        if optim not in ("ON", "OFF"):
+            missing_conditions.append("optim_vectors")
         row = {
             "job_id": job_id,
             "file": job.get("svg_filename") or job_id,
@@ -203,10 +219,12 @@ def load_central_dataset(production_path, geometry_path, geometry_version=None):
             "optim_vectors_resolved": optim if optim in ("ON", "OFF") else "",
             "runtime_source": job.get("runtime_source", ""),
             "measurement_method": job.get("measurement_method", ""),
-            "material_family": job.get("material_family", ""),
-            "material_thickness_mm": job.get("material_thickness_mm", ""),
-            "profile_filename": job.get("profile_filename", ""),
+            "material_family": material_family,
+            "material_thickness_mm": material_thickness,
+            "profile_filename": loaded_profile,
             "profile_candidate_filename": job.get("profile_candidate_filename", ""),
+            "condition_completeness": "complete" if not missing_conditions else "incomplete",
+            "missing_condition_fields": ";".join(missing_conditions),
             "source_svg_sha256": master_hash,
             "geometry_extraction_version": selected_version,
         }
@@ -318,6 +336,8 @@ def grouped_cross_validation(rows, model_name):
                 "predicted_s": predicted,
                 "error_s": predicted - actual,
                 "absolute_percentage_error_pct": abs(predicted - actual) / actual * 100.0,
+                "condition_completeness": row["condition_completeness"],
+                "missing_condition_fields": row["missing_condition_fields"],
             })
     return predictions
 
@@ -414,6 +434,8 @@ def main():
                 "runtime_source": row["runtime_source"],
                 "measurement_method": row["measurement_method"],
                 "jct_condition_resolved": row["jct_condition_resolved"],
+                "condition_completeness": row["condition_completeness"],
+                "missing_condition_fields": row["missing_condition_fields"],
             })
 
     holdout_summaries = []
@@ -427,10 +449,40 @@ def main():
             **metrics(model_predictions),
         })
 
+    def cohort_summaries(prediction_rows, validation_name):
+        output = []
+        cohorts = sorted({item["condition_completeness"] for item in prediction_rows})
+        for model_name in model_rows:
+            for cohort_name in cohorts:
+                subset = [
+                    item for item in prediction_rows
+                    if item["model"] == model_name
+                    and item["condition_completeness"] == cohort_name
+                ]
+                if subset:
+                    output.append({
+                        "model": model_name,
+                        "validation": validation_name,
+                        "condition_completeness": cohort_name,
+                        **metrics(subset),
+                        "distinct_geometry_groups": len({
+                            item["geometry_group"] for item in subset
+                        }),
+                    })
+        return output
+
+    cv_cohort_summaries = cohort_summaries(
+        cv_predictions, "leave_one_geometry_group_out"
+    )
+    holdout_cohort_summaries = cohort_summaries(
+        holdout_predictions, "selected_geometry_group_holdout"
+    )
+
     args.output_dir.mkdir(parents=True, exist_ok=True)
     cv_fields = ["job_id", "file", "geometry_group", "model",
                  "actual_s", "predicted_s", "error_s",
-                 "absolute_percentage_error_pct"]
+                 "absolute_percentage_error_pct", "condition_completeness",
+                 "missing_condition_fields"]
     with (args.output_dir / "grouped_cv_predictions.csv").open(
         "w", newline="", encoding="utf-8"
     ) as handle:
@@ -439,7 +491,8 @@ def main():
         writer.writerows(cv_predictions)
 
     holdout_fields = cv_fields + [
-        "runtime_source", "measurement_method", "jct_condition_resolved"
+        "runtime_source", "measurement_method", "jct_condition_resolved",
+        "condition_completeness", "missing_condition_fields"
     ]
     with (args.output_dir / "holdout_predictions.csv").open(
         "w", newline="", encoding="utf-8"
@@ -464,6 +517,23 @@ def main():
         "holdout_job_ids": [row["job_id"] for row in holdout_rows],
         "requested_holdout_job_ids": sorted(requested_holdout_ids),
         "holdout_summaries": holdout_summaries,
+        "condition_completeness": {
+            "training_observations": dict(Counter(row["condition_completeness"] for row in rows)),
+            "training_geometry_groups": {
+                cohort: len({row["geometry_group"] for row in rows if row["condition_completeness"] == cohort})
+                for cohort in sorted({row["condition_completeness"] for row in rows})
+            },
+            "holdout_observations": dict(Counter(row["condition_completeness"] for row in holdout_rows)),
+            "holdout_geometry_groups": {
+                cohort: len({row["geometry_group"] for row in holdout_rows if row["condition_completeness"] == cohort})
+                for cohort in sorted({row["condition_completeness"] for row in holdout_rows})
+            },
+            "required_fields": ["machine", "material_family", "material_thickness_mm", "actual_loaded_lcf_profile", "jct_curves", "optim_vectors"],
+            "cohort_validation_metrics": {
+                "grouped_cross_validation": cv_cohort_summaries,
+                "selected_holdout": holdout_cohort_summaries,
+            },
+        },
         "holdout_model_exclusions": holdout_model_exclusions,
         "skipped_rows": skipped,
         "condition_model": {
@@ -484,6 +554,8 @@ def main():
             "Repeated geometry groups are held out together.",
             "Geometry groups are connected components of explicit observation_group_id and exact ordered-path geometry_fingerprint; either source can join repeated geometry.",
             "The fingerprint is a strict source-geometry signature, not a general topological-equivalence detector.",
+            "Condition completeness is a metadata audit: it requires machine, material family/thickness, an actual loaded LCF profile (not merely a catalogue candidate), and recorded JcT/Optim Vectors states.",
+            "Condition-complete and condition-incomplete cohorts are reported separately; missing settings are never inferred from filenames.",
             "JcT and Optim Vectors are used only when independently confirmed in the production ledger.",
             "LCF Power/Speed are not yet model inputs; actual loaded profile remains distinct from catalogue candidates.",
             "Only rows with matching job IDs, source checksums and geometry quality 'ok' are included.",
