@@ -160,3 +160,15 @@ enriched records use exact filename matches from `forAnalysis.zip`. JOB-0001
 through JOB-0006 and JOB-0015 remain without feature rows. The source SVG bytes
 are not committed to the repository, so `source_svg_path` remains blank until
 the exact assets are archived under `source_svgs/`.
+
+### Material-source values used during legacy normalization
+
+- `exact_legacy_material_label`: family and thickness were normalized from an exact,
+  recognized value in the legacy `material` column. This preserves the recorded
+  label; it does not independently verify the physical material.
+- `operator_confirmed_material_record`: the material family and thickness were
+  recorded in an operator-confirmed production observation.
+
+These provenance values describe the source of the normalized material fields.
+They do not establish the actual loaded LCF profile or either manually managed
+machine option.
