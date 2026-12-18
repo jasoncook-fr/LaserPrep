@@ -172,3 +172,8 @@ the exact assets are archived under `source_svgs/`.
 These provenance values describe the source of the normalized material fields.
 They do not establish the actual loaded LCF profile or either manually managed
 machine option.
+
+### Optimization-setting provenance values used during legacy normalization
+
+- `user_confirmed_legacy_optimisation_record`: the legacy combined `optimisation` value was explicitly confirmed by the user as an accurate record of both manual toggles. The normalized `optim_vectors` and `jct_curves` values are therefore populated separately for that observation.
+- This provenance is distinct from filename markers, catalogue profile settings, and unconfirmed legacy labels. Do not apply it to other rows without equivalent confirmation.
