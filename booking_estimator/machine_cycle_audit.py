@@ -5,7 +5,8 @@ from itertools import combinations
 from statistics import median
 
 MATCH_FIELDS = ("operation_type", "machine_power_w", "jct", "point_count", "segment_count",
-                "line_fraction", "spline_fraction", "nominal_distance_mm")
+                "line_fraction", "spline_fraction", "nominal_distance_mm", "fill_area_mm2",
+                "scan_direction")
 COMPOSITION_OUTLIER_FIELDS = ("operation_type", "machine_power_w", "jct", "nominal_speed_pct",
                               "point_count", "segment_count", "nominal_distance_mm")
 
