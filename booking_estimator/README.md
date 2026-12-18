@@ -157,3 +157,31 @@ Speed percentages are the LCF values divided by 10; PPI is unchanged.
 This is profile loading only. SVG colour/fill/stroke classification and runtime
 integration remain subsequent stages. See
 `data/cut_time_calibration/LCF_PROFILE_MATCHING_RULES.md`.
+
+## Filled-area measurement — initial isolated stage
+
+`fill_measurement.measure_filled_area()` measures geometric fill area from
+segments already normalized to millimetres. It is deliberately separate from
+stroke path length and segment statistics, and it is not connected to runtime
+prediction.
+
+The first implementation supports line, quadratic Bézier, cubic Bézier,
+elliptical arc, and transformed-arc segments. Curves are flattened to a
+configurable tolerance (default 0.01 mm). SVG's implicit closure of open
+subpaths for fill is applied. Compound contours support the `nonzero` and
+`evenodd` fill rules, including nested holes and disjoint contours.
+
+This is a conservative first stage, not a complete SVG renderer. Self-
+intersecting contours and intersecting compound contours return
+`status="unresolved"` rather than a guessed area. The function expects
+normalized-mm segments and the caller must supply the element's effective
+fill-rule. It does not yet resolve paint, opacity, clipping, masks, or CSS
+itself, and it is not yet integrated into `analyze_svg_geometry()` or the
+production PDF import pipeline.
+
+Run the focused tests with:
+
+```bash
+python -m pytest booking_estimator/tests/test_fill_measurement.py -q
+```
+
