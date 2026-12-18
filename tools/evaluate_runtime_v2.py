@@ -9,6 +9,7 @@ together. Run from any directory:
   python tools/evaluate_runtime_v2.py
   python tools/evaluate_runtime_v2.py --geometry-version laserprep-svg-path-v2.2-relative-mm.1
   python tools/evaluate_runtime_v2.py --holdout-job-id JOB-0029
+  python tools/evaluate_runtime_v2.py --holdout-job-ids JOB-0019,JOB-0020,JOB-0021,JOB-0022,JOB-0023,JOB-0024,JOB-0025,JOB-0026,JOB-0027,JOB-0028,JOB-0029
 """
 from __future__ import annotations
 
@@ -295,7 +296,9 @@ def main():
     parser.add_argument("--geometry-ledger", type=Path, default=GEOMETRY_DEFAULT)
     parser.add_argument("--geometry-version")
     parser.add_argument("--holdout-job-id",
-                        help="Optionally hold out the entire geometry group containing this job.")
+                        help="Hold out the entire geometry group containing one job.")
+    parser.add_argument("--holdout-job-ids",
+                        help="Comma-separated job IDs; hold out every selected job's entire geometry group.")
     parser.add_argument("--output-dir", type=Path, default=OUTPUT_DEFAULT)
     args = parser.parse_args()
 
@@ -303,15 +306,26 @@ def main():
         args.production_ledger, args.geometry_ledger, args.geometry_version
     )
     holdout_rows = []
+    requested_holdout_ids = set()
+    if args.holdout_job_id and args.holdout_job_ids:
+        raise ValueError("Use only one of --holdout-job-id or --holdout-job-ids.")
     if args.holdout_job_id:
-        matches = [row for row in rows if row["job_id"] == args.holdout_job_id]
-        if len(matches) != 1:
-            raise ValueError(
-                f"Expected one matching holdout job {args.holdout_job_id}; found {len(matches)}"
-            )
-        held_group = matches[0]["geometry_group"]
-        holdout_rows = [row for row in rows if row["geometry_group"] == held_group]
-        rows = [row for row in rows if row["geometry_group"] != held_group]
+        requested_holdout_ids.add(args.holdout_job_id.strip())
+    elif args.holdout_job_ids:
+        requested_holdout_ids.update(
+            item.strip() for item in args.holdout_job_ids.split(",") if item.strip()
+        )
+    if requested_holdout_ids:
+        available_ids = {row["job_id"] for row in rows}
+        missing_ids = sorted(requested_holdout_ids - available_ids)
+        if missing_ids:
+            raise ValueError(f"Holdout job IDs not found in eligible joined data: {missing_ids}")
+        held_groups = {
+            row["geometry_group"] for row in rows
+            if row["job_id"] in requested_holdout_ids
+        }
+        holdout_rows = [row for row in rows if row["geometry_group"] in held_groups]
+        rows = [row for row in rows if row["geometry_group"] not in held_groups]
         if len(rows) < 4:
             raise ValueError("Holdout leaves fewer than four training observations.")
 
@@ -341,18 +355,41 @@ def main():
         fitted_models[model_name] = fit_model(cohort, model_name, alpha=ALPHA)
 
     holdout_predictions = []
+    holdout_model_exclusions = []
     for model_name, cohort in model_rows.items():
         model = fit_model(cohort, model_name, alpha=ALPHA)
         for row in holdout_rows:
+            if model_name == "condition" and row["jct_condition_resolved"] not in ("ON", "OFF"):
+                holdout_model_exclusions.append({
+                    "job_id": row["job_id"],
+                    "model": model_name,
+                    "reason": "JcT condition is not independently confirmed; condition model cannot predict this row.",
+                })
+                continue
+            predicted = predict(model, row)
             holdout_predictions.append({
                 "job_id": row["job_id"],
                 "file": row["file"],
                 "geometry_group": row["geometry_group"],
                 "model": model_name,
                 "actual_s": row["actual_runtime_seconds"],
-                "predicted_s": predict(model, row),
-                "error_s": predict(model, row) - row["actual_runtime_seconds"],
+                "predicted_s": predicted,
+                "error_s": predicted - row["actual_runtime_seconds"],
+                "runtime_source": row["runtime_source"],
+                "measurement_method": row["measurement_method"],
+                "jct_condition_resolved": row["jct_condition_resolved"],
             })
+
+    holdout_summaries = []
+    for model_name in model_rows:
+        model_predictions = [
+            item for item in holdout_predictions if item["model"] == model_name
+        ]
+        holdout_summaries.append({
+            "model": model_name,
+            "validation": "chronological_or_user_selected_geometry_group_holdout",
+            **metrics(model_predictions),
+        })
 
     args.output_dir.mkdir(parents=True, exist_ok=True)
     cv_fields = ["job_id", "file", "geometry_group", "model",
@@ -385,6 +422,9 @@ def main():
         "geometry_groups": len(groups),
         "job_ids": [row["job_id"] for row in rows],
         "holdout_job_ids": [row["job_id"] for row in holdout_rows],
+        "requested_holdout_job_ids": sorted(requested_holdout_ids),
+        "holdout_summaries": holdout_summaries,
+        "holdout_model_exclusions": holdout_model_exclusions,
         "skipped_rows": skipped,
         "condition_model": {
             "included": condition_ok,
@@ -420,10 +460,21 @@ def main():
     print(f"Joined observations: {len(rows) + len(holdout_rows)}")
     print(f"Training observations: {len(rows)}")
     print(f"Distinct geometry groups: {len(groups)}")
-    print("Model / n / MAE s / RMSE s / bias s")
+    print("Grouped CV — model / n / MAE s / RMSE s / bias s")
     for item in summaries:
         print(f"{item['model']} / {item['n']} / {item['mae_s']:.1f} / "
               f"{item['rmse_s']:.1f} / {item['bias_s']:.1f}")
+    if holdout_rows:
+        print("\\nIndependent holdout — model / n / MAE s / RMSE s / bias s")
+        for item in holdout_summaries:
+            if item["n"]:
+                print(f"{item['model']} / {item['n']} / {item['mae_s']:.1f} / "
+                      f"{item['rmse_s']:.1f} / {item['bias_s']:.1f}")
+            else:
+                print(f"{item['model']} / no eligible holdout predictions")
+        if holdout_model_exclusions:
+            print(f"Condition-model holdout exclusions: {len(holdout_model_exclusions)} "
+                  "(JcT not independently confirmed).")
     if not condition_ok:
         print("Condition model: skipped — insufficient confirmed JcT coverage.")
     if skipped:
