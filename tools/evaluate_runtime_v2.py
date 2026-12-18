@@ -507,7 +507,7 @@ def main():
               f"{item['median_absolute_percentage_error_pct']:.1f} / "
               f"{item['within_10_percent_n']} ({item['within_10_percent_pct']:.1f}%)")
     if holdout_rows:
-        print("\nIndependent holdout — model / n / MAE s / RMSE s / bias s")
+        print("\nIndependent holdout — model / n / MAE s / MAPE % / median APE % / within 10%")
         for item in holdout_summaries:
             if item["n"]:
                 print(f"{item['model']} / {item['n']} / {item['mae_s']:.1f} / "
