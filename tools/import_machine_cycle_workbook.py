@@ -211,6 +211,7 @@ def main():
         "user_confirmed_duration_corrections": [
             {"source_sheet": sheet, "source_cell": cell, **details}
             for (sheet, cell), details in CORRECTED_DURATION_CELLS.items()
+            if args.machine_power != "60"
         ],
         "notes": [
             "Blank or formula-error duration cells are exported to missing_conditions.csv, not converted to zero.",
@@ -218,7 +219,7 @@ def main():
             "Bad-distance series are retained with quality_flag=confounded_distance.",
             "Filled engraving JcT is unspecified in the workbook and is left blank.",
             "Material/color speed profile values are percentages, as confirmed by the experimenter.",
-            "The same distance sheet cell N4 is corrected from 907 s to 1625 s by explicit user confirmation; the source workbook is left unchanged.",
+            ("The same distance sheet cell N4 is corrected from 907 s to 1625 s by explicit user confirmation; this is a 100W observation and is excluded from the 60W-only export." if args.machine_power == "60" else "The same distance sheet cell N4 is corrected from 907 s to 1625 s by explicit user confirmation; the source workbook is left unchanged."),
             "The default export is restricted to 60W; use --machine-power all only for an explicitly mixed-power archival export.",
             "This dataset is not yet merged into production runtime coefficients.",
         ],

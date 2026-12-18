@@ -1,7 +1,8 @@
 {
-  "dataset_status": "provisional",
-  "source_workbook": "time(1).xlsx",
-  "source_sha256": "f7a08b4e47f749616b0fac4646812af3c26574d0825b299743a20ec7b35b1c9d",
+  "dataset_status": "provisional_60w_only",
+  "machine_power_filter_w": 60,
+  "source_workbook": "time-v2(1).xlsx",
+  "source_sha256": "d4e2d993a3acd466966630a8b4f4b45a97e86710b907facf6b28473ceb961115",
   "timing_scope": "complete_machine_cycle",
   "timing_includes": [
     "laser_processing",
@@ -9,17 +10,21 @@
     "machine_movements",
     "other_overhead"
   ],
-  "planned_condition_rows": 264,
-  "observation_rows": 191,
-  "measured_observations": 191,
-  "missing_observations": 73,
-  "material_color_profile_rows": 192,
+  "planned_condition_rows": 132,
+  "observation_rows": 98,
+  "measured_observations": 98,
+  "missing_observations": 34,
+  "material_color_profile_rows": 96,
+  "user_confirmed_duration_corrections": [],
   "notes": [
-    "Blank or formula-error duration cells are stored separately and never converted to zero.",
+    "Active machine-cycle data in this directory are restricted to machine_power_w == 60.",
+    "Blank or formula-error duration cells are exported to missing_conditions.csv, not converted to zero.",
     "Same-distance series are the primary controlled geometry data.",
     "Bad-distance series are retained with quality_flag=confounded_distance.",
     "Filled engraving JcT is unspecified in the workbook and is left blank.",
-    "Material/color speed profile units are unknown and must be confirmed before use.",
-    "This dataset is not merged into production runtime coefficients."
+    "Material/color speed profile values are percentages, as confirmed by the experimenter.",
+    "The user-confirmed correction at same distance!N4 (907 s to 1625 s) belongs to a 100W observation and is therefore excluded from this 60W-only dataset; it remains documented in the mixed-power source revision.",
+    "The default importer export is restricted to 60W; use --machine-power all only for an explicitly mixed-power archival export.",
+    "This dataset is not yet merged into production runtime coefficients."
   ]
 }

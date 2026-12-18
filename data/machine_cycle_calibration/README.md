@@ -1,28 +1,32 @@
-# Machine-cycle calibration dataset (provisional)
+# Machine-cycle calibration dataset (provisional; active data are 60W-only)
 
-This directory contains a normalized transcription of the current, incomplete workbook supplied for the LaserPrep booking-estimator experiment.
+The active machine-cycle inputs in this directory are restricted to the 60W laser. The complete mixed-power transcription from the latest workbook is retained under `source_revisions/2026-12-18_time-v2/`; use that versioned snapshot when the 100W source data are needed for provenance or comparison.
 
 ## Timing convention
 
-Every `duration_s` in `machine_cycle_observations.csv.gz` is a **complete machine-cycle duration**, including laser processing, head travel, machine movements and other overhead. It is not laser-on time and must not be converted directly into a physical laser speed.
+Every `duration_s` in the active `machine_cycle_observations.csv.gz` is a **complete machine-cycle duration**, including laser processing, head travel, machine movements and other overhead. It is not laser-on time and must not be converted directly into a physical laser speed.
 
-## Files
+## Active 60W files
 
-- `machine_cycle_observations.csv.gz`: the 191 cells that contain numeric measured durations.
-- `missing_conditions.csv.gz`: the 73 planned test conditions whose duration cells are blank or contain spreadsheet calculation errors. They are intentionally separate from measured observations and must not be treated as zero.
-- `material_color_speed_profiles.csv.gz`: 192 material/colour/machine profile values. The experimenter confirmed these values are percentages; `profile_speed_unit` is `percent`.
-- `dataset_manifest.json`: workbook SHA-256, import counts, timing scope and provisional status.
+- `machine_cycle_observations.csv.gz`: 98 measured 60W observations.
+- `missing_conditions.csv.gz`: 34 planned 60W conditions whose duration cells are blank or contain spreadsheet calculation errors. They are intentionally separate from measured observations and must not be treated as zero.
+- `material_color_speed_profiles.csv.gz`: 96 60W material/colour profile values. The experimenter confirmed these values are percentages; `profile_speed_unit` is `percent`.
+- `dataset_manifest.json`: latest workbook SHA-256, 60W filter, import counts, timing scope and provisional status.
+- `real_job_observations.csv`: separately supplied real-job observations; not controlled calibration data.
 
-## Data handling
+## Source and data handling
 
-- The committed CSV snapshots are gzip-compressed; use `zcat file.csv.gz` to inspect them or `gzip -dk file.csv.gz` to unpack a local copy. The importer writes ordinary CSV files when regenerating from a workbook.
-- The original workbook is not modified or stored here. Keep it as the source record.
-- The importer applies one explicit, user-confirmed correction: `same distance` cell `N4` is normalized as **1625 s**, replacing the erroneous **907 s** in the workbook. The observation is marked `user_confirmed_correction`; the source workbook itself is left untouched.
-- `same distance` tests are the primary controlled geometry series: nominal 20,000 mm, with line/spline fractions and two point/segment-count conditions.
-- `bad distance` tests are preserved for provenance but are flagged by their `bad_distance` series name. Their reported distance changes with spline fraction, so default summaries exclude them.
+- Latest source workbook: `time-v2(1).xlsx`, SHA-256 `d4e2d993a3acd466966630a8b4f4b45a97e86710b907facf6b28473ceb961115`.
+- The mixed-power re-import contains 195 measured observations (97 × 100W, 98 × 60W), 69 missing conditions (35 × 100W, 34 × 60W), and 192 profile rows (96 per machine). Its full data and 60W derivatives are retained in `source_revisions/2026-12-18_time-v2/`.
+- Four cells were newly populated in the latest workbook: `same distance!N18` = 592 s, `N19` = 564 s, `N20` = 536 s, and `T42` = 1,855 s. The first three belong to 100W; T42 is included in the active 60W dataset.
+- The user-confirmed correction at `same distance!N4` (907 s in source, normalized as 1,625 s) belongs to a 100W observation. It is documented in the mixed-power source revision and is not part of the active 60W files.
+- The committed CSV snapshots are gzip-compressed; use `zcat file.csv.gz` to inspect them. The importer writes ordinary CSV files when regenerating from a workbook.
+- The importer defaults to 60W. Use `--machine-power 100` for a 100W-only export or `--machine-power all` for a mixed-power archival export.
+- Same-distance tests are the primary controlled geometry series: nominal 20,000 mm, with line/spline fractions and two point/segment-count conditions.
+- Bad-distance tests are preserved for provenance but flagged `confounded_distance`; exclude them from default controlled summaries.
 - Fill tests identify machine, nominal speed and scan direction, but do not state JcT. The normalized observations leave JcT blank.
-- Material/thickness and full profile details are not attached to every controlled test; do not infer them.
-- The profile table's JcT values are copied from its headers (100W ON, 60W OFF); these do not establish the JcT state of the separate fill tests.
+- Material/thickness and full profile details are not attached to every controlled test; do not infer them. Profile JcT is copied from the workbook headers and does not establish JcT for separate fill tests.
+- This dataset is provisional and is not merged into production runtime coefficients.
 
 ## Additional real-job observations
 
