@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from collections import Counter
+import math
 from .lengths import segment_length
 
 CURVE_TYPES = {"quadratic", "cubic", "arc", "transformed_arc"}
@@ -35,15 +36,38 @@ def build_geometry_profile(measurement: dict, short_segment_threshold_mm: float 
     closed_count = sum(bool(e.get("is_closed")) for e in elements)
     open_count = sum(not bool(e.get("is_closed")) for e in elements)
     bbox_areas = [e["area_mm2"] for e in elements if "area_mm2" in e]
+    fill_status_counts = Counter()
+    measured_fill_areas = []
+    for element in elements:
+        status = element.get("fill_area_status", "unknown")
+        fill_status_counts[status] += 1
+        if status == "measured":
+            area = element.get("fill_area_mm2")
+            if isinstance(area, (int, float)) and math.isfinite(area) and area >= 0:
+                measured_fill_areas.append(float(area))
+            else:
+                fill_status_counts["measured_invalid_area"] += 1
+    fill_area_unresolved_count = (
+        fill_status_counts.get("unresolved", 0)
+        + fill_status_counts.get("unknown", 0)
+        + fill_status_counts.get("measured_invalid_area", 0)
+    )
+    fill_area_measurement_complete = fill_area_unresolved_count == 0
     bbox_widths = [e["width_mm"] for e in elements if "width_mm" in e]
     bbox_heights = [e["height_mm"] for e in elements if "height_mm" in e]
     return {
-        "profile_version": 1,
+        "profile_version": 2,
         "coordinate_unit": "mm",
         "measurement_coverage_status": measurement.get("coverage_status", "unknown"),
         "coverage_complete": bool(measurement.get("coverage_complete", False)),
         "warning_count": measurement.get("warning_count", len(measurement.get("warnings", []))),
         "element_count": len(elements),
+        "fill_area_status_counts": dict(fill_status_counts),
+        "measured_fill_element_count": len(measured_fill_areas),
+        "total_measured_fill_area_mm2": sum(measured_fill_areas),
+        "not_applicable_fill_element_count": fill_status_counts.get("not_applicable", 0),
+        "unresolved_fill_element_count": fill_area_unresolved_count,
+        "fill_area_measurement_complete": fill_area_measurement_complete,
         "segment_count": len(segment_lengths),
         "segment_type_counts": dict(type_counts),
         "segment_type_lengths_mm": dict(type_lengths),
