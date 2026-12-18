@@ -401,10 +401,13 @@ def main():
         writer.writeheader()
         writer.writerows(cv_predictions)
 
+    holdout_fields = cv_fields + [
+        "runtime_source", "measurement_method", "jct_condition_resolved"
+    ]
     with (args.output_dir / "holdout_predictions.csv").open(
         "w", newline="", encoding="utf-8"
     ) as handle:
-        writer = csv.DictWriter(handle, fieldnames=cv_fields)
+        writer = csv.DictWriter(handle, fieldnames=holdout_fields)
         writer.writeheader()
         writer.writerows(holdout_predictions)
 
