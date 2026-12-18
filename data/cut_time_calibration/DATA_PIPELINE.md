@@ -25,7 +25,7 @@ Do not mix these layers or overwrite measured observations with derived values.
 | Derived SVG geometry | `data/cut_time_calibration/production_job_geometry_features.csv` | One row per job and geometry-extraction version. Re-extractions remain separate from measured runtime records. |
 | Controlled tests | `data/cut_time_calibration/controlled_tests_master.csv` | Deliberately designed tests; retain their test group and quality caveats. |
 | Original SVG assets | `data/cut_time_calibration/source_svgs/` | Exact SVG files used for geometry extraction or machine execution. Preserve the file bytes. |
-| Machine LCF profiles | `data/cut_time_calibration/lcf_files/{60W,100W}/` | Versioned profile source files. |
+| Machine LCF profiles | `data/cut_time_calibration/lcf_files/60W/` | Sole active profile source; read-only at runtime, versioned in Git. |
 | Profile matching rules | `data/cut_time_calibration/LCF_PROFILE_MATCHING_RULES.md` | Same-machine/material matching, round thickness upward, use Power/Speed only, and keep actual loaded profile distinct from a catalogue candidate. |
 | Workbook-derived cycle tests | `data/machine_cycle_calibration/` | Controlled machine-cycle observations and related diagnostics. This is a separate evidence stream. |
 | Experimental model results | `data/cut_time_calibration/experimental_estimation/` and `data/machine_cycle_calibration/` | Derived outputs; never substitute for source observations. |
@@ -355,3 +355,25 @@ The seven files are now ready for a checksum-verified dry run using version
 2.3. Their geometry ledger rows remain pending until that dry run has been
 reviewed and explicitly applied. Version 2.2 rows and parser behavior are
 unchanged.
+
+
+## Active estimator machine scope and LCF implementation — 2026-12-18
+
+The active runtime estimator is **60W only**. The 100W machine has been retired from this project. Historical 100W source material may remain in archival commits or mixed historical datasets for provenance, but it must not enter active loaders, profile inventories, training cohorts, model fitting, predictions, reports, or fallbacks.
+
+The sole active LCF directory is `data/cut_time_calibration/lcf_files/60W/`. The estimator reads profiles from this directory rather than maintaining copied settings. Every profile-dependent estimate must retain the exact relative filename and SHA-256 of the bytes read, so later profile edits cannot silently alter the interpretation of earlier estimates.
+
+The fallback for unknown material is the 60W CB_2mm profile:
+`data/cut_time_calibration/lcf_files/60W/Carton bois 2mm.lcf`.
+The fallback must be explicitly labelled as such, not recorded as confirmed material.
+
+The 60W CB_2mm driver interface confirms eight channel positions: black, red, green, cyan, blue, magenta, yellow, orange. The LCF `Power` and `Speed` values are displayed as percentages after division by 10; PPI is unchanged. See `LCF_PROFILE_MATCHING_RULES.md` for the channel table and interpretation requirements.
+
+A read-only first-stage loader is provided by `booking_estimator/lcf_profiles.py`. It:
+- refuses files outside the designated 60W folder;
+- requires exactly eight numeric values for `Power`, `Speed`, and `PPI`;
+- exposes raw and converted values per channel;
+- records the exact source SHA-256;
+- provides the CB_2mm fallback loader.
+
+This loader does not yet classify SVG paint or estimate operation runtimes. SVG classification must separately inspect fill and stroke, retain black fill as a distinct workload, and reject unresolved colours or incomplete geometry rather than silently guessing.

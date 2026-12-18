@@ -139,3 +139,21 @@ The `machine_cycle_calibration` module reads the normalized controlled-test data
 This calibration layer is not connected to `runtime_model.estimate_runtime()` and does not change any production estimator coefficients. The component tests are separate complete cycles, so their times must not be added together as though they were independent laser-on components: that could count shared overhead multiple times. Promotion to a whole-job model requires additional experiment design, metadata confirmation, repeats and validation against production jobs.
 
 To regenerate the normalized data from a later workbook, see `data/machine_cycle_calibration/README.md`.
+
+
+## 60W LCF profile source and channel loader
+
+The active estimator supports the 60W machine only. The designated profile source is
+`data/cut_time_calibration/lcf_files/60W/`; no 100W profile is selectable by the
+active estimator. Unknown material falls back to the 60W
+`Carton bois 2mm.lcf` (CB_2mm) profile and must be labelled as a fallback.
+
+`lcf_profiles.py` is a read-only first-stage loader. It validates the eight
+`Power`, `Speed`, and `PPI` channel values, returns both raw and interpreted
+settings, and records the exact source file SHA-256. The 60W driver channel order
+is black, red, green, cyan, blue, magenta, yellow, orange. Displayed Power and
+Speed percentages are the LCF values divided by 10; PPI is unchanged.
+
+This is profile loading only. SVG colour/fill/stroke classification and runtime
+integration remain subsequent stages. See
+`data/cut_time_calibration/LCF_PROFILE_MATCHING_RULES.md`.

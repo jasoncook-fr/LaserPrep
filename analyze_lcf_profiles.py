@@ -9,7 +9,7 @@ from typing import Any
 BASE_DIR = Path(__file__).resolve().parent
 PROFILE_DIR = BASE_DIR / "data" / "cut_time_calibration" / "lcf_files"
 OUTPUT_DIR = BASE_DIR / "data" / "cut_time_calibration" / "analysis_output"
-MACHINES = ("60W", "100W")
+MACHINES = ("60W",)
 
 
 def parse_lcf(path: Path) -> dict[str, dict[str, str]]:
@@ -85,7 +85,7 @@ def main() -> int:
     } for r in records], indent=2, ensure_ascii=False), encoding="utf-8")
 
     report = ["# LCF Profile Inventory and Structural Analysis", "",
-              "> Read-only analysis of profiles in the configured 60W and 100W folders. Each LCF section is analyzed as a separate record. No parameter semantics or array positions are inferred.", "",
+              "> Read-only analysis of profiles in the designated 60W folder. Each LCF section is analyzed as a separate record. No parameter semantics or array positions are inferred.", "",
               "## Dataset", "", f"- Source files: **{sum(1 for m in MACHINES for _ in (args.profile_dir / m).glob('*.lcf'))}**",
               f"- Section records: **{len(records)}**"]
     for m in MACHINES:
@@ -131,7 +131,7 @@ def main() -> int:
             dist = Counter(n for _,n in rows)
             report += [f"### `{k}`", "", f"- Multi-token records: **{len(rows)}**", "- Length distribution: " + ", ".join(f"{n}: {dist[n]}" for n in sorted(dist)), ""]
 
-    report += ["## Data preservation", "", "- JSON retains the complete parsed key/value dictionary for each section record.", "- CSV contains one row per section record, with raw values.", "- Folder origin and actual section name are retained separately.", "- No array channel mapping or parameter semantics are inferred.", ""]
+    report += ["## Data preservation", "", "- JSON retains the complete parsed key/value dictionary for each section record.", "- CSV contains one row per section record, with raw values.", "- Folder origin and actual section name are retained separately.", "- No runtime semantics are inferred beyond raw profile inventory; the eight-channel order is documented separately in LCF_PROFILE_MATCHING_RULES.md.", ""]
     report_path = out / "lcf_analysis_report.md"
     report_path.write_text("\n".join(report), encoding="utf-8")
     print(f"Analyzed {len(records)} section records from {sum(1 for m in MACHINES for _ in (args.profile_dir/m).glob('*.lcf'))} files.")

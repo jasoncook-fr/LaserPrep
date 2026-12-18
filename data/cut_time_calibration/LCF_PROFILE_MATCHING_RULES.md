@@ -1,44 +1,69 @@
 # LCF Profile Matching and Interpretation Rules
 
-These rules govern the runtime-estimation research and any associated geometry/profile analysis. They are experimental-data handling rules, not changes to LaserPrep's production machine configuration.
+**Active estimator scope: 60W machine only.** The 100W machine is retired from this project. Historical 100W source records may remain in archival revisions for provenance, but must be excluded from active processing.
 
-## 1. Select the profile by machine, material, and thickness
+## 1. Authoritative profile source
 
-Match the LCF profile to the machine and material family used for the job.
+The only active LCF source directory is `data/cut_time_calibration/lcf_files/60W/`. The estimator must read the selected LCF file at runtime, not copied settings. Every profile-dependent estimate must retain the exact relative path, filename and SHA-256 checksum of the exact LCF bytes read. Git history preserves earlier profile versions; a changed file checksum is a new profile revision.
 
-If an exact material thickness profile is unavailable, select the **next available thickness above the requested thickness** (round up). For example:
+## 2. Material/profile selection
 
-- Requested: 100W / Carton Bois / 1.0 mm
-- Selected substitute: 100W / Carton Bois / 1.5 mm
+1. Machine is fixed to 60W.
+2. Use confirmed material and thickness when available.
+3. Prefer an exact matching 60W profile.
+4. If exact thickness is unavailable, select the next available thickness above the requested thickness within the same material family and record `rounded_up`.
+5. If material cannot be determined, use `data/cut_time_calibration/lcf_files/60W/Carton bois 2mm.lcf` (CB_2mm). Record `selection_basis=fallback_unknown_material`; do not present it as confirmed material.
+6. If no valid same-family profile exists, report an unresolved match. Never silently choose another material family.
 
-Do not round down. Do not silently substitute a different material family or machine. If no same-machine, same-material profile exists at or above the requested thickness, mark the profile match unresolved and document the gap rather than inventing a substitute.
+## 3. Verified eight-channel mapping
 
-For every specimen, retain:
-- requested machine, material, and thickness;
-- selected LCF filename and machine folder;
-- whether the match is exact or rounded-up;
-- requested thickness and selected profile thickness.
+The 60W CB_2mm LCF values were compared with the laser-driver interface. Array positions correspond in order to:
 
-A rounded-up profile is a documented proxy, not an exact match to the requested material thickness.
+| Position | Driver channel | Colour |
+|---:|---:|---|
+| 1 | 1 | Black |
+| 2 | 2 | Red |
+| 3 | 3 | Green |
+| 4 | 4 | Cyan |
+| 5 | 5 | Blue |
+| 6 | 6 | Magenta |
+| 7 | 7 | Yellow |
+| 8 | 8 | Orange |
 
-## 2. Use only Power and Speed from the LCF profile
+This mapping is verified against the 60W CB_2mm interface. Validate that other 60W profiles follow the same channel convention before relying on them. Required arrays must contain exactly eight numeric values.
 
-For this analysis, the relevant LCF profile parameters are:
-- `Power`
-- `Speed`
+## 4. LCF value interpretation
 
-Retain the values exactly as stored in the selected LCF file. Do not infer the meaning of individual array positions or map them to colours/operations unless that mapping has been independently verified from the machine software configuration.
+For the verified 60W interface:
+- Displayed Power (%) = LCF `Power` / 10.
+- Displayed Speed (%) = LCF `Speed` / 10.
+- PPI is used as stored, without scaling.
 
-## 3. Exclude manually managed options
+Example: CB_2mm blue channel (position 5): Power 1000 → 100%; Speed 126 → 12.6%; PPI 500. Preserve raw and converted values. Do not infer actual manually selected `JointCurves` or `VectorOptimization` states from the profile.
 
-Ignore these LCF options as explanatory variables in the profile analysis:
-- `JointCurves`
-- `VectorOptimization`
+## 5. Geometry-to-channel association
 
-These options are managed manually during machine operation. Their values in an LCF file must not be treated as the settings actually used for a specimen, nor used to classify a test condition. If the actual manually selected state is known from the test record, it may be recorded separately as run metadata; it is not derived from the LCF profile.
+Inspect both SVG `stroke` and `fill` for every element; do not use a precedence shortcut.
+- Coloured vector strokes must map to their corresponding colour channels.
+- Black filled geometry maps to the black channel and remains a fill workload, not merely vector path length.
+- Black strokes and black fills remain distinguishable.
+- An element with both stroke and fill may contribute to two separate operations.
+- Handle `none`, inherited styles, opacity, CSS and unsupported colour representations explicitly. Unresolved visible paint must be reported.
+- Preserve per-operation path length, segment counts and fill-area features separately.
 
-## 4. Provenance and reporting
+Channel association does not itself provide a runtime formula; calibration and validation remain necessary.
 
-Do not assume that a profile was loaded merely because its filename resembles the material/thickness in an SVG filename. Record the selected profile and the basis for matching it. Keep profile-derived Power/Speed data distinct from manually configured machine options and from uncertain or missing run metadata.
+## 6. Failure behaviour and provenance
 
-When reporting results, identify rounded-up substitutions explicitly and avoid presenting them as exact profile matches.
+Missing files, malformed arrays, unexpected channel counts, unsupported colours, incomplete geometry coverage and unresolved material matches must produce explicit diagnostics. Never invent settings or silently continue with a different channel. A catalogue match is not proof that the operator loaded that profile.
+
+## 7. Implementation boundary
+
+`booking_estimator/lcf_profiles.py` is the first read-only loader. It reads only the designated 60W folder, records the source checksum, validates eight values in each required array and exposes channel settings. It does not yet classify SVG elements or calculate runtime.
+
+Next steps:
+1. inventory all 60W profiles and validate channel consistency;
+2. implement robust SVG fill/stroke classification;
+3. implement material/profile selection and fallback provenance;
+4. integrate operation-level LCF settings into the research estimator;
+5. validate against independent 60W machine runs before production promotion.
