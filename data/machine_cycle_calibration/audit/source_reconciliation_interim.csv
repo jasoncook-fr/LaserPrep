@@ -1,0 +1,17 @@
+check,machine_power_w,jct,point_count,segment_count,line_fraction,spline_fraction,lower_speed_pct,lower_speed_cell,lower_speed_formula,lower_speed_duration_s,higher_speed_pct,higher_speed_cell,higher_speed_formula,higher_speed_duration_s,delta_100_minus_50_s,finding,normalized_higher_speed_duration_s,normalized_delta_100_minus_50_s,normalized_quality_flag
+60W_1600pt_cross_speed_identical,60,ON,1600,800,1.0,0.0,50,R17,=10*60+50,650,100,R4,=10*60+50,650,0,"Exact equality in original workbook; workbook does not establish whether measurements were independent or copied.",,,
+60W_1600pt_cross_speed_identical,60,ON,1600,800,0.75,0.25,50,R18,=10*60+36,636,100,R5,=10*60+36,636,0,"Exact equality in original workbook; workbook does not establish whether measurements were independent or copied.",,,
+60W_1600pt_cross_speed_identical,60,ON,1600,800,0.5,0.5,50,R19,=10*60+22,622,100,R6,=10*60+22,622,0,"Exact equality in original workbook; workbook does not establish whether measurements were independent or copied.",,,
+60W_1600pt_cross_speed_identical,60,ON,1600,800,0.25,0.75,50,R20,=10*60+8,608,100,R7,=10*60+8,608,0,"Exact equality in original workbook; workbook does not establish whether measurements were independent or copied.",,,
+60W_1600pt_cross_speed_identical,60,ON,1600,800,0.0,1.0,50,R21,=9*60+59,599,100,R8,=9*60+59,599,0,"Exact equality in original workbook; workbook does not establish whether measurements were independent or copied.",,,
+60W_1600pt_cross_speed_identical,60,OFF,1600,800,1.0,0.0,50,T17,=8*60+41,521,100,T4,=8*60+41,521,0,"Exact equality in original workbook; workbook does not establish whether measurements were independent or copied.",,,
+60W_1600pt_cross_speed_identical,60,OFF,1600,800,0.75,0.25,50,T18,=14*60+10,850,100,T5,=14*60+10,850,0,"Exact equality in original workbook; workbook does not establish whether measurements were independent or copied.",,,
+60W_1600pt_cross_speed_identical,60,OFF,1600,800,0.5,0.5,50,T19,=19*60+37,1177,100,T6,=19*60+37,1177,0,"Exact equality in original workbook; workbook does not establish whether measurements were independent or copied.",,,
+60W_1600pt_cross_speed_identical,60,OFF,1600,800,0.25,0.75,50,T20,=25*60+4,1504,100,T7,=25*60+4,1504,0,"Exact equality in original workbook; workbook does not establish whether measurements were independent or copied.",,,
+60W_1600pt_cross_speed_identical,60,OFF,1600,800,0.0,1.0,50,T21,=30*60+37,1837,100,T8,=30*60+37,1837,0,"Exact equality in original workbook; workbook does not establish whether measurements were independent or copied.",,,
+N4_user_confirmed_correction,100,ON,1600,800,1.0,0.0,50,N17,=10*60+25,625,100,N4,=15*60+7,907,282,"Original workbook contains 907s; normalized dataset retains user-confirmed correction to 1625s.",1625,1000,user_confirmed_correction
+100W_JCT_OFF_800pt_cross_speed,100,OFF,800,400,1.0,0.0,50,E17,=4*60+25,265,100,E4,=3*60+54,234,-31,"100% setting is 31s shorter in this composition.",,,
+100W_JCT_OFF_800pt_cross_speed,100,OFF,800,400,0.75,0.25,50,E18,=6*60+15,375,100,E5,=5*60+52,352,-23,"100% setting is 23s shorter in this composition.",,,
+100W_JCT_OFF_800pt_cross_speed,100,OFF,800,400,0.5,0.5,50,E19,=8*60+2,482,100,E6,=7*60+49,469,-13,"100% setting is 13s shorter in this composition.",,,
+100W_JCT_OFF_800pt_cross_speed,100,OFF,800,400,0.25,0.75,50,E20,=9*60+55,595,100,E7,=9*60+47,587,-8,"100% setting is 8s shorter in this composition.",,,
+100W_JCT_OFF_800pt_cross_speed,100,OFF,800,400,0.0,1.0,50,E21,=11*60+44,704,100,E8,=11*60+47,707,3,"100% setting is 3s longer in this composition.",,,
