@@ -43,6 +43,12 @@ python tools/import_machine_cycle_workbook.py /path/to/completed-workbook.xlsx
 
 The importer rewrites the normalized CSVs and manifest from the workbook. Save the completed workbook separately and preserve its original copy. Review the generated manifest and analysis before using the data in any model.
 
+## Source-workbook reconciliation
+
+A read-only interim comparison of selected original workbook cells, including source formulas and the separately documented N4 correction, is stored in `audit/source_reconciliation_interim.csv`. See `audit/README.md` for source identity, scope, limitations, and instructions for updating the reconciliation when additional experimental fields are supplied.
+
+This is an audit artifact only. It is not estimator input and does not replace the source workbook or normalized observations.
+
 ## Analysis
 
 ```bash
