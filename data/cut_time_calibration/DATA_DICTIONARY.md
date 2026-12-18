@@ -145,26 +145,35 @@ for stroke/fill, as required by SVG styling rules.
   32 intervals and absolute subpath areas are summed. Compound-path holes are not
   subtracted, so this field must not yet be treated as a precise fill-union area.
 - `unit_scale_to_mm` is calculated from the SVG root physical width and viewBox.
-  The current eight source SVGs have a scale of 1.0 because their coordinates are
-  already in millimetres.
+  The currently extracted source SVGs in this dataset have a scale of 1.0 because their
+  coordinates are already in millimetres.
 - `geometry_quality_status=ok` means all path commands were parsed and no SVG
   transforms or clipping were detected; it does not imply that every derived metric
   is exact. `superseded_style_precedence` marks a retained historical extraction
   that is not eligible for model fitting.
 
-The current geometry ledger contains 22 production observations, each with
-two retained feature versions (44 rows total): JOB-0007 through JOB-0014 and
-JOB-0016 through JOB-0029. Version
-`laserprep-svg-path-v2.2-relative-mm.1` is retained with status
-`superseded_style_precedence`; the active corrected version is
-`laserprep-svg-path-v2.2-relative-mm.2`. The latter resolves inline style
-precedence before classifying colors. All source SVG checksums match the production
-ledger. JOB-0019 through JOB-0021 use the separately uploaded 8m53 SVG; other
-enriched records use exact filename matches from `forAnalysis.zip`. JOB-0001
-through JOB-0006 and JOB-0015 remain without feature rows. The source SVG bytes
-are not committed to the repository, so `source_svg_path` remains blank until
-the exact assets are archived under `source_svgs/`.
+The current 60W-only geometry ledger contains 14 feature rows across 9 production
+jobs. Five earlier jobs retain both historical extraction version
+`laserprep-svg-path-v2.2-relative-mm.1` and corrected version
+`laserprep-svg-path-v2.2-relative-mm.2` (10 rows); four additional archive jobs
+have a version .2 extraction (4 rows). Version .1 is marked
+`superseded_style_precedence` and is not eligible for model fitting. Version .2
+applies inline path style precedence when resolving stroke/fill.
 
+The 16-file 60W archive was audited on 2026-12-18. Eleven files were additional
+production observations and were added as JOB-0030 through JOB-0040. Four of those
+new jobs have version .2 geometry features. Seven remain pending geometry extraction
+because the current strict extractor rejects group-level CSS styling. The original
+ZIP is referenced in `source_archive`; its SVG bytes are not committed to the
+repository. SHA-256 checksums and runtime provenance are recorded. The archive
+must be supplied again or the exact SVG files placed under `source_svgs/` before
+a fresh checkout can re-extract geometry.
+
+JOB-0033 has the same ordered-path geometry fingerprint as JOB-0016, despite
+different SVG bytes and different measured runtimes. The evaluator's geometry
+fingerprint grouping therefore keeps these observations together for validation.
+JOB-0034 is the 200m05s large black-fill example; its extracted geometry is
+described in the 2026-12-18 archive audit.
 ### Material-source values used during legacy normalization
 
 - `exact_legacy_material_label`: family and thickness were normalized from an exact,
