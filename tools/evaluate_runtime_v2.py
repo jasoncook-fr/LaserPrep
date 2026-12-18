@@ -25,7 +25,7 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from booking_estimator.runtime_v2_candidate import ALPHA, fit_model, predict
+from booking_estimator.runtime_v2_candidate import ALPHA, fit_model, predict_raw
 
 DATA = ROOT / "data" / "cut_time_calibration"
 PRODUCTION_DEFAULT = DATA / "production_jobs_master.csv"
@@ -72,23 +72,37 @@ def percentile(values, fraction):
 
 
 def metrics(predictions):
-    if not predictions:
-        return {
-            "n": 0, "mae_s": None, "rmse_s": None, "bias_s": None,
-            "mape_pct": None, "median_absolute_percentage_error_pct": None,
-            "p90_absolute_percentage_error_pct": None,
-            "max_absolute_percentage_error_pct": None,
-            "within_10_percent_n": 0, "within_10_percent_pct": None,
-        }
+    """Score only physically admissible predictions; report invalid outputs separately."""
+    invalid = [
+        row for row in predictions
+        if row.get("prediction_status") != "ok"
+    ]
+    valid = [
+        row for row in predictions
+        if row.get("prediction_status") == "ok"
+    ]
+    base = {
+        "n": len(valid),
+        "total_predictions": len(predictions),
+        "negative_prediction_n": len(invalid),
+        "negative_prediction_job_ids": [row["job_id"] for row in invalid],
+        "mae_s": None, "rmse_s": None, "bias_s": None,
+        "mape_pct": None, "median_absolute_percentage_error_pct": None,
+        "p90_absolute_percentage_error_pct": None,
+        "max_absolute_percentage_error_pct": None,
+        "within_10_percent_n": 0, "within_10_percent_pct": None,
+    }
+    if not valid:
+        return base
+
     errors = [float(row["predicted_s"]) - float(row["actual_s"])
-              for row in predictions]
+              for row in valid]
     absolute_percentage_errors = [
         abs(error) / float(row["actual_s"]) * 100.0
-        for error, row in zip(errors, predictions)
+        for error, row in zip(errors, valid)
     ]
     within_10 = sum(value <= 10.0 for value in absolute_percentage_errors)
-    return {
-        "n": len(errors),
+    base.update({
         "mae_s": sum(abs(error) for error in errors) / len(errors),
         "rmse_s": math.sqrt(sum(error * error for error in errors) / len(errors)),
         "bias_s": sum(errors) / len(errors),
@@ -98,6 +112,18 @@ def metrics(predictions):
         "max_absolute_percentage_error_pct": max(absolute_percentage_errors),
         "within_10_percent_n": within_10,
         "within_10_percent_pct": within_10 / len(absolute_percentage_errors) * 100.0,
+    })
+    return base
+
+
+def prediction_fields(model, row):
+    """Keep the raw regression output and flag non-physical negative values."""
+    raw_prediction = predict_raw(model, row)
+    negative = raw_prediction < 0.0
+    return {
+        "raw_predicted_s": raw_prediction,
+        "predicted_s": max(0.0, raw_prediction),
+        "prediction_status": "negative_prediction_clipped" if negative else "ok",
     }
 
 
@@ -345,16 +371,16 @@ def grouped_cross_validation(rows, model_name):
         model = fit_model(training_rows, model_name, alpha=ALPHA)
         for row in held_rows:
             actual = row["actual_runtime_seconds"]
-            predicted = predict(model, row)
+            prediction = prediction_fields(model, row)
             predictions.append({
                 "job_id": row["job_id"],
                 "file": row["file"],
                 "geometry_group": held_group,
                 "model": model_name,
                 "actual_s": actual,
-                "predicted_s": predicted,
-                "error_s": predicted - actual,
-                "absolute_percentage_error_pct": abs(predicted - actual) / actual * 100.0,
+                **prediction,
+                "error_s": prediction["predicted_s"] - actual,
+                "absolute_percentage_error_pct": abs(prediction["predicted_s"] - actual) / actual * 100.0,
                 "condition_completeness": row["condition_completeness"],
                 "missing_condition_fields": row["missing_condition_fields"],
             })
@@ -437,17 +463,17 @@ def main():
                     "reason": "JcT condition is not independently confirmed; condition model cannot predict this row.",
                 })
                 continue
-            predicted = predict(model, row)
+            prediction = prediction_fields(model, row)
             holdout_predictions.append({
                 "job_id": row["job_id"],
                 "file": row["file"],
                 "geometry_group": row["geometry_group"],
                 "model": model_name,
                 "actual_s": row["actual_runtime_seconds"],
-                "predicted_s": predicted,
-                "error_s": predicted - row["actual_runtime_seconds"],
+                **prediction,
+                "error_s": prediction["predicted_s"] - row["actual_runtime_seconds"],
                 "absolute_percentage_error_pct": (
-                    abs(predicted - row["actual_runtime_seconds"])
+                    abs(prediction["predicted_s"] - row["actual_runtime_seconds"])
                     / row["actual_runtime_seconds"] * 100.0
                 ),
                 "runtime_source": row["runtime_source"],
@@ -499,8 +525,8 @@ def main():
 
     args.output_dir.mkdir(parents=True, exist_ok=True)
     cv_fields = ["job_id", "file", "geometry_group", "model",
-                 "actual_s", "predicted_s", "error_s",
-                 "absolute_percentage_error_pct", "condition_completeness",
+                 "actual_s", "raw_predicted_s", "predicted_s", "prediction_status",
+                 "error_s", "absolute_percentage_error_pct", "condition_completeness",
                  "missing_condition_fields"]
     with (args.output_dir / "grouped_cv_predictions.csv").open(
         "w", newline="", encoding="utf-8"
@@ -578,6 +604,7 @@ def main():
             "LCF Power/Speed are not yet model inputs; actual loaded profile remains distinct from catalogue candidates.",
             "Only rows with matching job IDs, source checksums and geometry quality 'ok' are included.",
             "Small cohorts and observational condition coverage make all results exploratory.",
+            "Negative raw regression outputs are retained and flagged; clipped values are excluded from accuracy metrics rather than scored as zero-second estimates.",
             "No production estimator coefficients or source observations are modified.",
         ],
     }
@@ -590,18 +617,20 @@ def main():
     print(f"Joined observations: {len(rows) + len(holdout_rows)}")
     print(f"Training observations: {len(rows)}")
     print(f"Distinct geometry groups: {len(groups)}")
-    print("Grouped CV — model / n / MAE s / MAPE % / median APE % / within 10%")
+    print("Grouped CV — model / valid n / flagged negative / MAE s / MAPE % / median APE % / within 10%")
     for item in summaries:
-        print(f"{item['model']} / {item['n']} / {item['mae_s']:.1f} / "
-              f"{item['mape_pct']:.1f} / "
+        print(f"{item['model']} / {item['n']} / {item['negative_prediction_n']} / "
+              f"{item['mae_s'] if item['mae_s'] is not None else float('nan'):.1f} / "
+              f"{item['mape_pct'] if item['mape_pct'] is not None else float('nan'):.1f} / "
               f"{item['median_absolute_percentage_error_pct']:.1f} / "
               f"{item['within_10_percent_n']} ({item['within_10_percent_pct']:.1f}%)")
     if holdout_rows:
-        print("\nIndependent holdout — model / n / MAE s / MAPE % / median APE % / within 10%")
+        print("\nIndependent holdout — model / valid n / flagged negative / MAE s / MAPE % / median APE % / within 10%")
         for item in holdout_summaries:
             if item["n"]:
-                print(f"{item['model']} / {item['n']} / {item['mae_s']:.1f} / "
-                      f"{item['mape_pct']:.1f} / "
+                print(f"{item['model']} / {item['n']} / {item['negative_prediction_n']} / "
+                      f"{item['mae_s'] if item['mae_s'] is not None else float('nan'):.1f} / "
+                      f"{item['mape_pct'] if item['mape_pct'] is not None else float('nan'):.1f} / "
                       f"{item['median_absolute_percentage_error_pct']:.1f} / "
                       f"{item['within_10_percent_n']} ({item['within_10_percent_pct']:.1f}%)")
             else:
