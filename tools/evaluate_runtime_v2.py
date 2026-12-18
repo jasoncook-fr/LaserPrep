@@ -57,16 +57,47 @@ def optional_numeric(row, key):
     return numeric(row, key)
 
 
+def percentile(values, fraction):
+    """Linearly interpolated percentile; fraction is between 0 and 1."""
+    if not values:
+        return None
+    ordered = sorted(values)
+    position = (len(ordered) - 1) * fraction
+    lower = math.floor(position)
+    upper = math.ceil(position)
+    if lower == upper:
+        return ordered[lower]
+    weight = position - lower
+    return ordered[lower] * (1.0 - weight) + ordered[upper] * weight
+
+
 def metrics(predictions):
     if not predictions:
-        return {"n": 0, "mae_s": None, "rmse_s": None, "bias_s": None}
+        return {
+            "n": 0, "mae_s": None, "rmse_s": None, "bias_s": None,
+            "mape_pct": None, "median_absolute_percentage_error_pct": None,
+            "p90_absolute_percentage_error_pct": None,
+            "max_absolute_percentage_error_pct": None,
+            "within_10_percent_n": 0, "within_10_percent_pct": None,
+        }
     errors = [float(row["predicted_s"]) - float(row["actual_s"])
               for row in predictions]
+    absolute_percentage_errors = [
+        abs(error) / float(row["actual_s"]) * 100.0
+        for error, row in zip(errors, predictions)
+    ]
+    within_10 = sum(value <= 10.0 for value in absolute_percentage_errors)
     return {
         "n": len(errors),
         "mae_s": sum(abs(error) for error in errors) / len(errors),
         "rmse_s": math.sqrt(sum(error * error for error in errors) / len(errors)),
         "bias_s": sum(errors) / len(errors),
+        "mape_pct": sum(absolute_percentage_errors) / len(absolute_percentage_errors),
+        "median_absolute_percentage_error_pct": percentile(absolute_percentage_errors, 0.50),
+        "p90_absolute_percentage_error_pct": percentile(absolute_percentage_errors, 0.90),
+        "max_absolute_percentage_error_pct": max(absolute_percentage_errors),
+        "within_10_percent_n": within_10,
+        "within_10_percent_pct": within_10 / len(absolute_percentage_errors) * 100.0,
     }
 
 
@@ -286,6 +317,7 @@ def grouped_cross_validation(rows, model_name):
                 "actual_s": actual,
                 "predicted_s": predicted,
                 "error_s": predicted - actual,
+                "absolute_percentage_error_pct": abs(predicted - actual) / actual * 100.0,
             })
     return predictions
 
@@ -375,6 +407,10 @@ def main():
                 "actual_s": row["actual_runtime_seconds"],
                 "predicted_s": predicted,
                 "error_s": predicted - row["actual_runtime_seconds"],
+                "absolute_percentage_error_pct": (
+                    abs(predicted - row["actual_runtime_seconds"])
+                    / row["actual_runtime_seconds"] * 100.0
+                ),
                 "runtime_source": row["runtime_source"],
                 "measurement_method": row["measurement_method"],
                 "jct_condition_resolved": row["jct_condition_resolved"],
@@ -393,7 +429,8 @@ def main():
 
     args.output_dir.mkdir(parents=True, exist_ok=True)
     cv_fields = ["job_id", "file", "geometry_group", "model",
-                 "actual_s", "predicted_s", "error_s"]
+                 "actual_s", "predicted_s", "error_s",
+                 "absolute_percentage_error_pct"]
     with (args.output_dir / "grouped_cv_predictions.csv").open(
         "w", newline="", encoding="utf-8"
     ) as handle:
@@ -463,16 +500,20 @@ def main():
     print(f"Joined observations: {len(rows) + len(holdout_rows)}")
     print(f"Training observations: {len(rows)}")
     print(f"Distinct geometry groups: {len(groups)}")
-    print("Grouped CV — model / n / MAE s / RMSE s / bias s")
+    print("Grouped CV — model / n / MAE s / MAPE % / median APE % / within 10%")
     for item in summaries:
         print(f"{item['model']} / {item['n']} / {item['mae_s']:.1f} / "
-              f"{item['rmse_s']:.1f} / {item['bias_s']:.1f}")
+              f"{item['mape_pct']:.1f} / "
+              f"{item['median_absolute_percentage_error_pct']:.1f} / "
+              f"{item['within_10_percent_n']} ({item['within_10_percent_pct']:.1f}%)")
     if holdout_rows:
         print("\nIndependent holdout — model / n / MAE s / RMSE s / bias s")
         for item in holdout_summaries:
             if item["n"]:
                 print(f"{item['model']} / {item['n']} / {item['mae_s']:.1f} / "
-                      f"{item['rmse_s']:.1f} / {item['bias_s']:.1f}")
+                      f"{item['mape_pct']:.1f} / "
+                      f"{item['median_absolute_percentage_error_pct']:.1f} / "
+                      f"{item['within_10_percent_n']} ({item['within_10_percent_pct']:.1f}%)")
             else:
                 print(f"{item['model']} / no eligible holdout predictions")
         if holdout_model_exclusions:
