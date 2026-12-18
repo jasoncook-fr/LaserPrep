@@ -52,7 +52,10 @@ def number(value):
         ast.Mult: operator.mul,
         ast.Div: operator.truediv,
     }
-    node = ast.parse(value[1:], mode="eval").body
+    try:
+        node = ast.parse(value[1:], mode="eval").body
+    except SyntaxError as exc:
+        raise ValueError(f"Unsupported workbook formula: {value}") from exc
 
     def evaluate(item):
         if isinstance(item, ast.Constant) and isinstance(item.value, (int, float)):

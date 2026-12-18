@@ -17,7 +17,8 @@ def test_multiple_subpaths():
 
 def test_cubic_absolute():
     s=parse_path_data("M0 0 C10 0 10 10 20 10")
-    assert s[0]=={"type":"cubic","start":(0.,0.),"control1":(10.,0.),"control2":(10.,10.),"end":(20.,10.)}
+    assert {k: v for k, v in s[0].items() if k != "subpath_index"}=={"type":"cubic","start":(0.,0.),"control1":(10.,0.),"control2":(10.,10.),"end":(20.,10.)}
+    assert s[0]["subpath_index"] == 0
 
 def test_cubic_relative_and_repeated():
     s=parse_path_data("m1 1 c2 0 2 2 4 2 2 0 2 2 4 2")
@@ -50,7 +51,8 @@ def test_invalid_or_deferred_commands(d):
 
 def test_quadratic_absolute():
     s=parse_path_data("M0 0 Q10 5 20 0")
-    assert s[0]=={"type":"quadratic","start":(0.,0.),"control":(10.,5.),"end":(20.,0.)}
+    assert {k: v for k, v in s[0].items() if k != "subpath_index"}=={"type":"quadratic","start":(0.,0.),"control":(10.,5.),"end":(20.,0.)}
+    assert s[0]["subpath_index"] == 0
 
 def test_quadratic_relative_and_repeated():
     s=parse_path_data("m1 1 q2 2 4 0 2 -2 4 0")
@@ -78,7 +80,8 @@ def test_malformed_quadratic_paths(d):
 
 def test_arc_absolute():
     s=parse_path_data("M10 10 A5 6 45 1 0 20 20")
-    assert s[0]=={"type":"arc","start":(10.,10.),"rx":5.,"ry":6.,"rotation":45.,"large_arc":1,"sweep":0,"end":(20.,20.)}
+    assert {k: v for k, v in s[0].items() if k != "subpath_index"}=={"type":"arc","start":(10.,10.),"rx":5.,"ry":6.,"rotation":45.,"large_arc":1,"sweep":0,"end":(20.,20.)}
+    assert s[0]["subpath_index"] == 0
 
 def test_arc_relative_and_repeated():
     s=parse_path_data("M1 2 a3 4 30 0 1 5 6 2 2 0 1 0 4 0")
