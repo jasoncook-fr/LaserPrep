@@ -151,7 +151,7 @@ def analyze_svg_geometry(svg_source: str, tolerance_mm: float = 1e-5) -> dict:
     viewport=(viewbox_to_viewport_matrix(vb,width,height,root.attrib.get("preserveAspectRatio"))
               if vb else Matrix(a=25.4/96.0,d=25.4/96.0))
     results=[]; warnings=[]; total=0.0
-    paint_style_ambiguous = any(_local(node.tag) == "style" or "class" in node.attrib for node in root.iter() if isinstance(node.tag, str)
+    paint_style_ambiguous = any(_local(node.tag) == "style" or "class" in node.attrib for node in root.iter() if isinstance(node.tag, str))
     segment_counts={"line":0,"quadratic":0,"cubic":0,"arc":0,"transformed_arc":0,"other":0}
     # Collect explicit unsupported drawable nodes and track definition subtrees.
     def scan(node, inherited, in_defs=False):
