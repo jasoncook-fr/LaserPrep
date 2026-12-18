@@ -37,11 +37,10 @@ safeguards.
 - The remaining parseable file among the exact matches is JOB-0009's 4m34s SVG;
   its existing geometry feature record is retained.
 
-The geometry ledger now contains 14 rows across 9 jobs. The four newly extracted
-jobs have `geometry_quality_status=ok`, but operation-level unclassified paths
-remain visible in `unclassified_path_count`. The `ok` status means path syntax
-was supported and transforms/clipping were absent; it does not mean every path
-was assigned to an operation.
+The geometry ledger now contains 14 rows across 9 jobs. The four newly extracted jobs have `geometry_quality_status=ok`. Their path
+operations are classified under the current colour rules; the `ok` status means
+path syntax was supported and transforms/clipping were absent, not that every
+derived metric is exact.
 
 ## Same-geometry repeat
 
@@ -60,6 +59,7 @@ outlier.
 - Total paths: 1,806.
 - Total segments: 322,161.
 - Black-filled paths: 1,204.
+- Green vector paths: 215 (20,892.416708 mm).
 - Approximate summed black-fill area: 61,545.721859 mm2.
 - Black-fill path extents: 862.463 x 538.391 mm.
 - Cutter bed reference: 990 x 590 mm.
