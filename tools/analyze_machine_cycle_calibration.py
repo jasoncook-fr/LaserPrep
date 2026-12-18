@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import argparse
 import csv
-import gzip
 import sys
 from pathlib import Path
 
@@ -17,21 +16,9 @@ if str(PROJECT_ROOT) not in sys.path:
 
 from booking_estimator.machine_cycle_calibration import (
     fit_fill_cycle_models,
-    load_observations,
-    load_speed_profiles,
+    load_dataset,
     summarize_observations,
 )
-
-
-def _dataset_path(data_dir, stem):
-    plain = data_dir / f"{stem}.csv"
-    compressed = data_dir / f"{stem}.csv.gz"
-    return plain if plain.exists() else compressed
-
-
-def _open_csv(path):
-    opener = gzip.open if path.suffix == ".gz" else open
-    return opener(path, "rt", newline="", encoding="utf-8-sig")
 
 
 def main():
@@ -42,10 +29,13 @@ def main():
     output_dir = args.output_dir or args.data_dir / "analysis"
     output_dir.mkdir(parents=True, exist_ok=True)
 
-    observations = load_observations(_dataset_path(args.data_dir, "machine_cycle_observations"))
-    profiles = load_speed_profiles(_dataset_path(args.data_dir, "material_color_speed_profiles"))
-    with _open_csv(_dataset_path(args.data_dir, "missing_conditions")) as handle:
-        missing = list(csv.DictReader(handle))
+    # Load the manifest and all three data tables through the integrity-checked
+    # dataset API. Missing conditions remain separate from measured observations.
+    dataset = load_dataset(args.data_dir)
+    manifest = dataset["manifest"]
+    observations = dataset["observations"]
+    missing = dataset["missing_conditions"]
+    profiles = dataset["speed_profiles"]
 
     summaries = summarize_observations(observations)
     if summaries:
@@ -69,6 +59,8 @@ def main():
         "# Machine-cycle calibration analysis (provisional)", "",
         "All durations in this dataset are **complete machine-cycle times**. They include laser processing, head travel, machine movements and other overhead. They are not laser-on times.", "",
         "## Dataset inventory", "",
+        f"- Dataset status: **{manifest['dataset_status']}**",
+        f"- Timing scope: **{manifest['timing_scope']}**",
         f"- Measured machine-cycle observations: **{len(observations)}**",
         f"- Unfilled test conditions: **{len(missing)}** (kept separate; never treated as zero)",
         f"- Material/colour profile entries: **{len(profiles)}**",
