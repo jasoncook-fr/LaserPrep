@@ -190,3 +190,22 @@ machine option.
 
 - `user_confirmed_legacy_optimisation_record`: the legacy combined `optimisation` value was explicitly confirmed by the user as an accurate record of both manual toggles. The normalized `optim_vectors` and `jct_curves` values are therefore populated separately for that observation.
 - This provenance is distinct from filename markers, catalogue profile settings, and unconfirmed legacy labels. Do not apply it to other rows without equivalent confirmation.
+
+
+### Geometry extraction version 2.3 — explicit group display value
+
+The extractor now uses `laserprep-svg-path-v2.3-display-inline.1`. This is a
+narrow extension of version 2.2: an explicit non-path inline style containing
+only `display:inline` is accepted. In SVG, `inline` is the initial display
+value, so this declaration does not change visibility or geometry. All other
+non-path style declarations remain rejected. Path-level style handling,
+transform rejection, clipping rejection and supported path commands are
+unchanged. Existing geometry rows are retained; re-extraction appends a new
+version rather than replacing earlier calculations.
+
+An audit of the seven pending 60W archive SVGs found exactly one non-path style
+declaration in each file: `display:inline` on a group. Their paths have explicit
+stroke/fill presentation attributes, no CSS classes or embedded stylesheets,
+no transforms or clipping, and use only supported M/L/H/V/C/Z path commands.
+They are therefore candidates for extraction with version 2.3, subject to the
+normal checksum-verified dry run and review.
