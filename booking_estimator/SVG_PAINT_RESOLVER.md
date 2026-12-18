@@ -1,6 +1,6 @@
 # SVG Paint Resolver — Research Stage
 
-**Status:** isolated research utility; not connected to PDF import, production processing, or runtime predictions.
+**Status:** integrated at the SVG geometry-import boundary for source paint metadata; not used by runtime predictions or calibration.
 
 ## Purpose
 
@@ -28,7 +28,9 @@ It currently supports:
 
 This is a conservative first pass, not a complete CSS/SVG renderer. It does not evaluate stylesheet selectors, class-based rules, `!important`, gradients, patterns, masks, filters, `currentColor`, context paint, or `<use>` shadow-tree styling. Where those constructs may affect paint, the resolver reports unresolved paint rather than guessing.
 
-It does not parse path geometry, calculate path length, count segments, calculate filled area, resolve clipping, or apply transforms. Those remain separate tasks. In particular, a fill is not yet a runtime feature: its geometric area must be calculated and validated before the estimator can use it.
+The resolver is now called by `svg_geometry_import.py`. Its results are attached independently to each imported `VectorPath` as stroke/fill status, raw paint, channel, diagnostics, and effective opacity. The importer uses confidently mapped paint colours for its existing geometry colour fields and skips paths resolved as invisible. The existing fill filtering and clipping logic remain in place.
+
+This integration does not calculate filled area, derive stroke length by paint operation, or make paint metadata part of runtime predictions. In particular, a fill is not yet a runtime feature: its geometric area must be calculated and validated before the estimator can use it.
 
 ## LCF loader hardening
 
@@ -36,4 +38,4 @@ It does not parse path geometry, calculate path length, count segments, calculat
 
 ## Validation boundary
 
-The new tests exercise the resolver and section-aware LCF loader. Passing those tests validates these isolated functions only. It does not establish end-to-end SVG coverage, area accuracy, channel timing, or runtime-estimator accuracy. The production pipeline and all runtime coefficients remain unchanged.
+The new tests exercise the resolver and section-aware LCF loader. The resolver and importer integration have focused tests. Passing them validates these functions and metadata propagation only. It does not establish end-to-end SVG coverage, area accuracy, channel timing, or runtime-estimator accuracy. Runtime coefficients and predictions remain unchanged.
