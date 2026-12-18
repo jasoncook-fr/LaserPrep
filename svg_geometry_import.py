@@ -22,6 +22,7 @@ from svg_transform import AffineTransform
 from svg_path_parser import parse_svg_path
 from svg_clipping import should_discard_path
 from laser_palette import snap_colour
+from svg_paint import resolve_svg_path_paints
 
 SVG_NS = "{http://www.w3.org/2000/svg}"
 
@@ -141,6 +142,18 @@ def import_svg_geometry(
 
     result = []
 
+    # Resolve paint once for the document and associate records with their
+    # actual XML elements. Paths inside <defs> therefore cannot shift mapping.
+    all_path_nodes = [
+        element for element in root.iter()
+        if _strip(element.tag) == "path"
+    ]
+    resolved_paints = resolve_svg_path_paints(root)
+    paint_by_node = {
+        id(element): paint
+        for element, paint in zip(all_path_nodes, resolved_paints)
+    }
+
     drawing_id = 0
     clip_cache = {}
     # These lookups are invariant for the whole SVG document. Building them
@@ -181,32 +194,30 @@ def import_svg_geometry(
         if not d:
             continue
 
-        # Skip completely invisible SVG paths.
-        stroke_attr = node.attrib.get("stroke", "").strip().lower()
-        fill_attr = node.attrib.get("fill", "").strip().lower()
+        paint = paint_by_node[id(node)]
 
-        stroke_opacity = node.attrib.get("stroke-opacity", "1").strip()
-        fill_opacity = node.attrib.get("fill-opacity", "1").strip()
-
-        if (
-            (stroke_attr == "none" or stroke_opacity == "0")
-            and
-            (fill_attr == "none" or fill_opacity == "0")
-        ):
+        # The resolver applies inherited styles, inline styles, SVG defaults,
+        # visibility and opacity. Do not import paths that are not rendered.
+        if not paint.visible:
             continue
 
         drawing_id += 1
 
-        stroke = _parse_colour(node.attrib.get("stroke"))
-
-        # Black in the source artwork is engraving artwork. MuPDF may omit
-        # the fill attribute because black is SVG's default fill.
-        fill_attr_raw = node.attrib.get("fill")
-
-        if fill_attr_raw is None and stroke is None:
-            fill = (0, 0, 0)
-        else:
-            fill = _parse_colour(fill_attr_raw)
+        # Assign operation colours only for confidently classified paints.
+        # Near-colours use the existing palette normalization; unsupported
+        # and unresolved paints remain explicit metadata, never guessed black.
+        stroke = (
+            snap_colour(paint.stroke.rgb)
+            if paint.stroke.status in ("mapped", "near")
+            and paint.stroke.rgb is not None
+            else None
+        )
+        fill = (
+            snap_colour(paint.fill.rgb)
+            if paint.fill.status in ("mapped", "near")
+            and paint.fill.rgb is not None
+            else None
+        )
 
         # Normalize near-official fill colours before deciding whether
         # the fill is meaningful.
@@ -297,8 +308,20 @@ def import_svg_geometry(
             path.stroke_color = stroke
             path.fill_color = fill
 
-            path.stroke_enabled = stroke is not None
-            path.fill_enabled = fill is not None
+            path.stroke_enabled = paint.stroke.status in ("mapped", "near")
+            path.fill_enabled = paint.fill.status in ("mapped", "near")
+
+            # Preserve source paint resolution independently from geometry.
+            path.stroke_paint_status = paint.stroke.status
+            path.fill_paint_status = paint.fill.status
+            path.stroke_paint_raw = paint.stroke.raw
+            path.fill_paint_raw = paint.fill.raw
+            path.stroke_channel = paint.stroke.channel
+            path.fill_channel = paint.fill.channel
+            path.stroke_paint_diagnostic = paint.stroke.diagnostic
+            path.fill_paint_diagnostic = paint.fill.diagnostic
+            path.paint_diagnostics = list(paint.diagnostics)
+            path.effective_opacity = paint.effective_opacity
 
             # Store the effective source stroke width in millimetres.
             path.stroke_width = width * stroke_scale * PT_TO_MM

@@ -18,6 +18,18 @@ class VectorPath:
 
     filled: bool = False
 
+    # Source SVG paint resolution, kept separately for estimator research.
+    stroke_paint_status: str | None = None
+    fill_paint_status: str | None = None
+    stroke_paint_raw: str | None = None
+    fill_paint_raw: str | None = None
+    stroke_channel: str | None = None
+    fill_channel: str | None = None
+    stroke_paint_diagnostic: str | None = None
+    fill_paint_diagnostic: str | None = None
+    paint_diagnostics: list[str] = field(default_factory=list)
+    effective_opacity: float | None = None
+
     is_text: bool = False
 
     group_id: int = 0
