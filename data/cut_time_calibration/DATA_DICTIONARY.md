@@ -1,5 +1,9 @@
 # Data Dictionary
 
+## Active dataset scope
+
+The active `production_jobs_master.csv`, `production_job_geometry_features.csv`, and `controlled_tests_master.csv` files contain 60W-machine observations only. The original mixed-machine versions were preserved unchanged under `archive/2026-12-18/` before filtering. Archived 100W observations are historical reference material and are excluded from all 60W estimator training, calibration, and validation.
+
 ## Production jobs (`production_jobs_master.csv`)
 
 - `job_id`: stable ID (`JOB-####`).
