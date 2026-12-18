@@ -90,13 +90,13 @@ def test_url_paint_is_unresolved():
 
 
 def test_element_without_stroke_uses_svg_default_fill_black():
-    paint = _one('<svg><path d="M0 0L1 1"/>')
+    paint = _one('<svg><path d="M0 0L1 1"/></svg>')
     assert paint.fill.channel == "black"
     assert paint.stroke.status == "none"
 
 
 def test_malformed_rgb_is_diagnostic_not_exception():
-    paint = _one('<svg><path d="M0 0L1 1" stroke="rgb(nope,0,0)"/>')
+    paint = _one('<svg><path d="M0 0L1 1" stroke="rgb(nope,0,0)"/></svg>')
     assert paint.stroke.status == "unresolved"
 
 
