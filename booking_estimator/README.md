@@ -185,3 +185,22 @@ Run the focused tests with:
 python -m pytest booking_estimator/tests/test_fill_measurement.py -q
 ```
 
+
+
+## Filled-area integration in geometry analysis — initial
+
+`analyze_svg_geometry()` now reports fill area independently for each measured
+ element, alongside (not instead of) its existing geometric length and segment
+ statistics. It uses the SVG default fill (black), inherited fill and fill-rule,
+ and explicit fill=none / zero fill-opacity handling. The area is measured from
+ the same normalized-mm segments used for length measurement. The default
+ flattening tolerance is 0.01 mm.
+
+Each element reports fill_area_status, fill_area_mm2, fill_rule,
+ fill_ring_count, and an optional diagnostic. Elements without a visible fill
+ are not_applicable; unsupported or ambiguous geometry remains unresolved.
+ Stylesheets and class-based styling make fill area unresolved rather than
+ assuming the SVG default. This remains geometric analysis only: it does not
+ classify laser operations, resolve clipping or masks, or feed runtime
+ prediction. The fill-area result must not yet be interpreted as a laser
+ engraving workload.

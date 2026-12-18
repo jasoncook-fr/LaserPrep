@@ -151,6 +151,7 @@ def analyze_svg_geometry(svg_source: str, tolerance_mm: float = 1e-5) -> dict:
     viewport=(viewbox_to_viewport_matrix(vb,width,height,root.attrib.get("preserveAspectRatio"))
               if vb else Matrix(a=25.4/96.0,d=25.4/96.0))
     results=[]; warnings=[]; total=0.0
+    paint_style_ambiguous = any(_local(node.tag) == "style" or "class" in node.attrib for node in root.iter() if isinstance(node.tag, str)
     segment_counts={"line":0,"quadratic":0,"cubic":0,"arc":0,"transformed_arc":0,"other":0}
     # Collect explicit unsupported drawable nodes and track definition subtrees.
     def scan(node, inherited, in_defs=False):
@@ -207,7 +208,10 @@ def analyze_svg_geometry(svg_source: str, tolerance_mm: float = 1e-5) -> dict:
             except ValueError:
                 alpha_valid = False
                 fill_alpha = element_alpha = 0.0
-            if not alpha_valid:
+            if paint_style_ambiguous:
+                fill_area = {"status": "unresolved", "area_mm2": None,
+                             "diagnostic": "Stylesheet or class-based styling is present and not resolved by this analyzer."}
+            elif not alpha_valid:
                 fill_area = {"status": "unresolved", "area_mm2": None,
                              "diagnostic": "Invalid fill-opacity or opacity value."}
             elif fill_value == "none" or fill_alpha == 0 or element_alpha == 0:
