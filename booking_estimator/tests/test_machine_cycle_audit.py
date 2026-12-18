@@ -41,3 +41,26 @@ def test_outlier_screen_skips_groups_with_zero_mad():
     rows = [_row(100.0, 500.0, line=0.0), _row(100.0, 500.0, line=0.25),
             _row(100.0, 500.0, line=0.5), _row(100.0, 500.0, line=0.75)]
     assert composition_outliers(rows) == []
+
+
+def test_filled_engraving_pairs_match_fill_area_and_scan_direction():
+    rows = []
+    for area in (1000.0, 2000.0):
+        for direction in ("normal", "left_to_right"):
+            for speed, duration in ((50.0, area / 10), (100.0, area / 20)):
+                row = _row(speed, duration, source=f"{area}-{direction}-{speed}")
+                row["operation_type"] = "filled_engraving"
+                row["fill_area_mm2"] = area
+                row["scan_direction"] = direction
+                row["line_fraction"] = None
+                row["spline_fraction"] = None
+                row["nominal_distance_mm"] = None
+                row["segment_count"] = None
+                rows.append(row)
+
+    pairs = cross_speed_pairs(rows)
+    assert len(pairs) == 4
+    assert {(pair["fill_area_mm2"], pair["scan_direction"]) for pair in pairs} == {
+        (1000.0, "normal"), (1000.0, "left_to_right"),
+        (2000.0, "normal"), (2000.0, "left_to_right"),
+    }
