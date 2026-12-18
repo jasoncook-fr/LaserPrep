@@ -18,7 +18,7 @@ def transform_segment(matrix: Matrix, segment: dict[str, object]) -> dict[str, o
     kind=segment.get("type")
     keys={"line":("start","end"),"quadratic":("start","control","end"),"cubic":("start","control1","control2","end")}
     if kind == "arc":
-        return {"type":"transformed_arc","segment":dict(segment),"matrix":matrix}
+        return {"type":"transformed_arc","segment":dict(segment),"matrix":matrix, **({"subpath_index": segment["subpath_index"]} if "subpath_index" in segment else {})}
     if kind not in keys:
         raise ValueError(f"Unsupported segment type: {kind!r}")
     result=dict(segment)
