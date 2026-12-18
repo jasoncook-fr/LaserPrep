@@ -272,3 +272,64 @@ observations and at least three distinct geometry groups. The condition model is
 skipped unless confirmed JcT metadata covers multiple independent geometry groups.
 The current eight-row cohort is intentionally exploratory and is not sufficient
 to promote coefficients to the production estimator.
+
+## 60W archive intake audit — 2026-12-18
+
+This section is the current dataset-status record and supersedes the older
+pre-scope geometry counts and cohort sizes elsewhere in this document.
+
+- Active production ledger: 19 confirmed 60W production observations.
+- New archive intake: 11 observations, JOB-0030 through JOB-0040.
+- Archive size: 16 SVGs. Five are exact SHA-256 matches to existing production
+  observations; the remaining 11 were added as new runs/observations.
+- The five existing matches are JOB-0007, JOB-0009, JOB-0016, JOB-0017 and
+  JOB-0029. Their existing runtime records were not duplicated.
+- Geometry ledger: 14 feature rows across 9 jobs. Four new version .2 rows were
+  added for JOB-0033, JOB-0034, JOB-0038 and JOB-0040.
+- JOB-0033 has the same ordered-path geometry fingerprint as JOB-0016. These
+  are separate measured runs and must be kept together as one geometry group
+  during validation.
+- Seven new archive files remain without geometry features because the current
+  strict extractor rejects their group-level CSS styling. No geometry values
+  were guessed or populated for those files.
+- All new runtime values are actual machine execution durations confirmed by
+  the user from the filenames. Their `runtime_source` is
+  `user_confirmed_filename_duration`.
+- Filename markers for material and optimization options were not promoted to
+  confirmed metadata. Material, actual loaded LCF profile, Optim. Vectors and
+  JcT Courbes remain unknown unless independently recorded.
+- Source SVG bytes are not committed. The ZIP is retained as an external source
+  reference in each new production row, with the SHA-256 of each exact SVG.
+
+### Large black-fill reference: JOB-0034
+
+The 200m05s job is retained as a genuine 60W production observation. Version .2
+geometry extraction found 1,204 black-filled paths and approximately 61,545.72
+mm2 of summed black-fill area. The black-fill paths span 862.463 x 538.391 mm,
+about 87% x 91% of the 990 x 590 mm bed. The overall geometry bounds are
+880.920 x 557.255 mm. The fill-area calculation is approximate: it sums
+subpath areas and does not subtract compound-path holes. This observation is
+kept in the dataset; it is not removed as an outlier.
+
+### Files pending geometry extraction
+
+The following new records remain in the production ledger with
+`geometry_source=pending_extraction`:
+
+- `11m25s_60W_OPT_ON.svg`
+- `13m33s_60W_CB_1mm_OPT_ON.svg`
+- `15m25s_60W_CB-2mm_OPT_OFF.svg`
+- `22m24s_60W_CB-2mm_OPT_ON.svg`
+- `22m29s_60W_CB-2mm_OPT_ON.svg`
+- `26m00s_60W_CB-1.5_OPT_OFF.svg`
+- `47m02s_60W_CB-1mm_OPT_ON.svg`
+
+The current extractor's refusal is intentional: it does not resolve inherited
+or group-level CSS styles. These files should be revisited only after the parser
+can resolve those styles safely. Do not remove the guard or silently reinterpret
+the styles to force an extraction.
+
+The 26m00s OPT_OFF file is a separate SVG from existing JOB-0015 (26m00s OPT_ON):
+their source hashes differ. Keep both records; do not merge them based on the
+shared filename duration.
+
