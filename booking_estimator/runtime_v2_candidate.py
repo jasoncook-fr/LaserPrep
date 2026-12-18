@@ -169,8 +169,8 @@ def fit_model(rows, model_name, alpha=ALPHA):
     }
 
 
-def predict(model, row):
-    """Predict non-negative complete machine-cycle seconds."""
+def predict_raw(model, row):
+    """Return the unconstrained regression output in complete-cycle seconds."""
     raw = feature_vector(row, model["model_name"])
     standardized = [
         (value - model["feature_means"][j]) /
@@ -178,8 +178,12 @@ def predict(model, row):
         for j, value in enumerate(raw)
     ]
 
-    prediction = model["intercept"] + sum(
+    return model["intercept"] + sum(
         coefficient * value
         for coefficient, value in zip(model["coefficients"], standardized)
     )
-    return max(0.0, prediction)
+
+
+def predict(model, row):
+    """Predict non-negative complete machine-cycle seconds (legacy wrapper)."""
+    return max(0.0, predict_raw(model, row))
