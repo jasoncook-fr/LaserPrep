@@ -190,3 +190,41 @@ def test_editor_metadata_names_are_only_ignored_in_their_known_namespaces():
     result = analyze_svg_geometry(svg)
     assert result["coverage_status"] == "partial"
     assert any(w["source_id"] == "not-sodipodi-metadata" for w in result["warnings"])
+
+    
+def test_fill_area_is_reported_separately_from_stroke_length():
+    svg = '<svg width="20mm" height="20mm" viewBox="0 0 20 20"><path id="filled" d="M1 1 L5 1 L5 4 L1 4 Z" fill="black" stroke="blue"/></svg>'
+    element = analyze_svg_geometry(svg)["elements"][0]
+    assert element["fill_area_status"] == "measured"
+    assert math.isclose(element["fill_area_mm2"], 12.0, abs_tol=1e-8)
+    assert element["length_mm"] == 14.0
+    assert element["fill_rule"] == "nonzero"
+
+
+def test_fill_none_is_not_measured():
+    svg = '<svg width="10mm" height="10mm" viewBox="0 0 10 10"><path d="M1 1 L5 1 L5 4 Z" fill="none"/></svg>'
+    element = analyze_svg_geometry(svg)["elements"][0]
+    assert element["fill_area_status"] == "not_applicable"
+    assert element["fill_area_mm2"] is None
+
+
+def test_inherited_evenodd_fill_rule_is_applied():
+    svg = '<svg width="20mm" height="20mm" viewBox="0 0 20 20"><g fill="black" fill-rule="evenodd"><path d="M0 0 L10 0 L10 10 L0 10 Z M2 2 L2 8 L8 8 L8 2 Z"/></g></svg>'
+    element = analyze_svg_geometry(svg)["elements"][0]
+    assert element["fill_area_status"] == "measured"
+    assert math.isclose(element["fill_area_mm2"], 64.0, abs_tol=1e-8)
+    assert element["fill_rule"] == "evenodd"
+
+
+def test_svg_default_fill_is_black_and_measured():
+    svg = '<svg width="10mm" height="10mm" viewBox="0 0 10 10"><rect width="2" height="3"/></svg>'
+    element = analyze_svg_geometry(svg)["elements"][0]
+    assert element["fill_area_status"] == "measured"
+    assert math.isclose(element["fill_area_mm2"], 6.0, abs_tol=1e-8)
+
+
+def test_fill_opacity_zero_does_not_contribute_area():
+    svg = '<svg width="10mm" height="10mm" viewBox="0 0 10 10"><rect width="2" height="3" fill-opacity="0"/></svg>'
+    element = analyze_svg_geometry(svg)["elements"][0]
+    assert element["fill_area_status"] == "not_applicable"
+    assert element["fill_area_mm2"] is None

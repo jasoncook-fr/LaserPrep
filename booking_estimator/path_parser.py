@@ -21,6 +21,12 @@ def parse_path_data(data: str) -> list[dict[str, object]]:
         raise ValueError(f"Unsupported or invalid path syntax: {cleaned!r}")
 
     segments: list[dict[str, object]] = []
+    subpath_index = -1
+
+    def add_segment(segment):
+        segment["subpath_index"] = subpath_index
+        segments.append(segment)
+
     i = 0
     cmd = None
     current = (0.0, 0.0)
@@ -56,7 +62,7 @@ def parse_path_data(data: str) -> list[dict[str, object]]:
             if cmd.islower(): x += current[0]; y += current[1]
             point = (x, y)
             if cmd in "Mm":
-                current = point; substart = point; cmd = "l" if cmd == "m" else "L"
+                current = point; substart = point; subpath_index += 1; cmd = "l" if cmd == "m" else "L"
             else:
                 segments.append({"type":"line","start":current,"end":point})
                 current = point; previous_segment_type="line"; previous_curve_control=None

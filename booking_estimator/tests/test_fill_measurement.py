@@ -86,3 +86,10 @@ def test_nonpositive_tolerance_rejected():
     import pytest
     with pytest.raises(ValueError, match="positive finite"):
         measure_filled_area([], tolerance_mm=0)
+
+
+def test_distinct_subpaths_with_coincident_endpoints_remain_separate():
+    result = area("M0 0 L4 0 L4 4 L0 4 Z M0 0 L2 0 L2 2 L0 2 Z")
+    assert result["status"] == "measured"
+    assert result["ring_count"] == 2
+    assert math.isclose(result["area_mm2"], 16.0, abs_tol=1e-8)

@@ -17,7 +17,7 @@ from .svg_units import _MM_PER_UNIT
 SUPPORTED = {"rect", "circle", "ellipse", "line", "polyline", "polygon", "path"}
 STYLE_KEYS = {"fill", "stroke", "stroke-width", "opacity", "fill-opacity",
               "stroke-opacity", "stroke-linecap", "stroke-linejoin",
-              "stroke-dasharray", "visibility", "display"}
+              "stroke-dasharray", "visibility", "display", "fill-rule"}
 _NUM = re.compile(r"[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?")
 _POINT_SEP = re.compile(r"[\s,]+")
 

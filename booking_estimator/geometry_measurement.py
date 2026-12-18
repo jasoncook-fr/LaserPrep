@@ -11,6 +11,7 @@ from .primitive_extractor import extract_basic_shapes
 from .primitive_to_segments import primitive_to_segments
 from .viewport import viewbox_to_viewport_matrix
 from .lengths import path_length, _arc_parameters
+from .fill_measurement import measure_filled_area
 
 SUPPORTED = {"rect", "circle", "ellipse", "line", "polyline", "polygon", "path"}
 CONTAINER = {"svg", "g", "defs", "symbol", "clipPath", "mask", "metadata", "title", "desc"}
@@ -121,14 +122,14 @@ def _namespace(tag: str) -> str | None:
 
 def _style(node: ET.Element, inherited: dict[str, str]) -> dict[str, str]:
     style = dict(inherited)
-    for key in ("display", "visibility"):
+    for key in ("display", "visibility", "fill-rule"):
         if key in node.attrib:
             style[key] = node.attrib[key]
     for part in node.attrib.get("style", "").split(";"):
         if ":" in part:
             key, value = part.split(":", 1)
             key = key.strip()
-            if key in ("display", "visibility"):
+            if key in ("display", "visibility", "fill-rule"):
                 style[key] = value.strip()
     return style
 
@@ -196,9 +197,34 @@ def analyze_svg_geometry(svg_source: str, tolerance_mm: float = 1e-5) -> dict:
                 segment_counts[kind]+=1
             topology=_topology(normalized,tolerance_mm)
             bounds=_bounds(normalized)
+            fill_value = rec.style.get("fill", "black").strip().lower()
+            try:
+                fill_alpha = float(rec.style.get("fill-opacity", "1").strip().rstrip("%"))
+                element_alpha = float(rec.style.get("opacity", "1").strip().rstrip("%"))
+                if rec.style.get("fill-opacity", "1").strip().endswith("%"): fill_alpha /= 100.0
+                if rec.style.get("opacity", "1").strip().endswith("%"): element_alpha /= 100.0
+                alpha_valid = all(math.isfinite(v) and 0.0 <= v <= 1.0 for v in (fill_alpha, element_alpha))
+            except ValueError:
+                alpha_valid = False
+                fill_alpha = element_alpha = 0.0
+            if not alpha_valid:
+                fill_area = {"status": "unresolved", "area_mm2": None,
+                             "diagnostic": "Invalid fill-opacity or opacity value."}
+            elif fill_value == "none" or fill_alpha == 0 or element_alpha == 0:
+                fill_area = {"status": "not_applicable", "area_mm2": None,
+                             "diagnostic": "Element has no visible fill."}
+            else:
+                fill_area = measure_filled_area(
+                    normalized, fill_rule=rec.style.get("fill-rule", "nonzero"),
+                    tolerance_mm=max(0.01, tolerance_mm))
             results.append({"source_id":rec.source_id,"source_element":rec.source_element,
               "element_type":rec.element_type,"style":dict(rec.style),"segments":normalized,
               "coordinate_unit":"mm","length_mm":length,"segment_count":len(normalized),
+              "fill_area_status":fill_area.get("status"),
+              "fill_area_mm2":fill_area.get("area_mm2"),
+              "fill_rule":fill_area.get("fill_rule", rec.style.get("fill-rule", "nonzero")),
+              "fill_ring_count":fill_area.get("ring_count"),
+              "fill_area_diagnostic":fill_area.get("diagnostic"),
               "segment_type_counts":counts,**topology,**(bounds or {})})
             total+=length
         except Exception as exc:

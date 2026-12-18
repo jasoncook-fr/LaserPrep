@@ -92,8 +92,16 @@ def _flatten_segment(segment, tolerance):
 def _split_subpaths(segments, tolerance):
     rings = []
     current = []
+    current_subpath = None
     for segment in segments:
         points = _flatten_segment(segment, tolerance)
+        subpath = segment.get("subpath_index")
+        if current and subpath is not None and current_subpath is not None and subpath != current_subpath:
+            if len(current) >= 2:
+                rings.append(current)
+            current = []
+        if subpath is not None:
+            current_subpath = subpath
         if len(points) < 2:
             continue
         if current and _distance(current[-1], points[0]) > tolerance:
