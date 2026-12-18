@@ -93,7 +93,7 @@ def main():
         (
             "4. The N4 correction is documented in the archived mixed-power source revision; N4 is a 100W observation and is not part of this 60W-only dataset."
             if dataset["manifest"].get("dataset_status") == "provisional_60w_only"
-            else "4. The user-confirmed N4 correction remains intact and retains its source and quality flag.",
+            else "4. The user-confirmed N4 correction remains intact and retains its source and quality flag."
         ),
         "5. Repeated measurements of identical conditions are needed to estimate measurement variability; this screen cannot substitute for them.", "",
     ]
