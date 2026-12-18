@@ -58,7 +58,7 @@ def test_cubic_curve_area_is_measured():
     d = "M0 0 C0 10 10 10 10 0 L0 0 Z"
     result = area(d, tolerance=0.001)
     assert result["status"] == "measured"
-    assert math.isclose(result["area_mm2"], 75.0, rel_tol=2e-4)
+    assert math.isclose(result["area_mm2"], 60.0, rel_tol=2e-4)
 
 
 def test_self_intersecting_contour_is_unresolved():
