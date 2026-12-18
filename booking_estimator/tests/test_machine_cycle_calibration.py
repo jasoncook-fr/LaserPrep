@@ -309,3 +309,15 @@ def test_missing_conditions_rejects_a_duration_column(tmp_path):
 
     with pytest.raises(ValueError, match="must not contain a duration_s column"):
         load_missing_conditions(path)
+
+def test_load_dataset_accepts_provisional_60w_only_status(tmp_path):
+    manifest = write_dataset_fixture(tmp_path)
+    manifest["dataset_status"] = "provisional_60w_only"
+    (tmp_path / "dataset_manifest.json").write_text(
+        json.dumps(manifest), encoding="utf-8"
+    )
+
+    dataset = load_dataset(tmp_path)
+
+    assert dataset["manifest"]["dataset_status"] == "provisional_60w_only"
+    assert len(dataset["observations"]) == 2

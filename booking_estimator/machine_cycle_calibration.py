@@ -141,8 +141,12 @@ def load_manifest(path):
     with path.open("r", encoding="utf-8") as handle:
         manifest = json.load(handle)
 
-    if manifest.get("dataset_status") != "provisional":
-        raise ValueError("Expected dataset_status='provisional'")
+    accepted_statuses = {"provisional", "provisional_60w_only"}
+    dataset_status = manifest.get("dataset_status")
+    if dataset_status not in accepted_statuses:
+        raise ValueError(
+            f"Expected dataset_status to be one of {sorted(accepted_statuses)}"
+        )
     if manifest.get("timing_scope") != "complete_machine_cycle":
         raise ValueError("Unexpected manifest timing_scope")
 
