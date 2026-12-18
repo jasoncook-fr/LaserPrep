@@ -2,7 +2,7 @@
 """Normalize the provisional LaserPrep machine-cycle calibration workbook.
 
 Usage:
-  python tools/import_machine_cycle_workbook.py path/to/workbook.xlsx [--output-dir DIR]
+  python tools/import_machine_cycle_workbook.py path/to/workbook.xlsx [--output-dir DIR] [--machine-power {60,100,all}]
 
 The importer reads cached Excel values (data_only=True), treats blank/error cells
 as missing observations, and never derives laser-on speed from complete-cycle time.
@@ -181,15 +181,24 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("workbook", type=Path)
     parser.add_argument("--output-dir", type=Path, default=Path("data/machine_cycle_calibration"))
+    parser.add_argument("--machine-power", choices=("60", "100", "all"), default="60",
+                        help="Machine power to export; defaults to 60W for the active estimator dataset.")
     args = parser.parse_args()
     observations, profiles = extract(args.workbook)
+    if args.machine_power != "all":
+        selected_power = int(args.machine_power)
+        observations = [row for row in observations if row["machine_power_w"] == selected_power]
+        profiles = [row for row in profiles if row["machine_power_w"] == selected_power]
     measured = [row for row in observations if row["duration_s"] is not None]
     missing = [row for row in observations if row["duration_s"] is None]
     write_csv(args.output_dir / "machine_cycle_observations.csv", OBS_FIELDS, measured)
     write_csv(args.output_dir / "missing_conditions.csv", MISSING_FIELDS, missing)
     write_csv(args.output_dir / "material_color_speed_profiles.csv", PROFILE_FIELDS, profiles)
     manifest = {
-        "dataset_status": "provisional",
+        "dataset_status": "provisional_60w_only" if args.machine_power == "60" else (
+            "provisional_100w_only" if args.machine_power == "100" else "provisional_all_machine_powers"
+        ),
+        "machine_power_filter_w": None if args.machine_power == "all" else int(args.machine_power),
         "source_workbook": args.workbook.name,
         "source_sha256": hashlib.sha256(args.workbook.read_bytes()).hexdigest(),
         "timing_scope": "complete_machine_cycle",
@@ -210,6 +219,7 @@ def main():
             "Filled engraving JcT is unspecified in the workbook and is left blank.",
             "Material/color speed profile values are percentages, as confirmed by the experimenter.",
             "The same distance sheet cell N4 is corrected from 907 s to 1625 s by explicit user confirmation; the source workbook is left unchanged.",
+            "The default export is restricted to 60W; use --machine-power all only for an explicitly mixed-power archival export.",
             "This dataset is not yet merged into production runtime coefficients.",
         ],
     }
