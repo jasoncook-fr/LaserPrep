@@ -333,3 +333,25 @@ The 26m00s OPT_OFF file is a separate SVG from existing JOB-0015 (26m00s OPT_ON)
 their source hashes differ. Keep both records; do not merge them based on the
 shared filename duration.
 
+
+
+## 60W group-display style audit — 2026-12-18
+
+The seven pending archive SVGs were inspected individually. Each contains one
+group-level `style="display:inline"` declaration; all path elements use explicit
+stroke/fill presentation attributes. No CSS classes, embedded stylesheets,
+transforms or clipping were found. Every path uses the extractor's supported
+absolute/relative M/L/H/V/C/Z commands.
+
+The previous rejection treated every non-path `style` attribute as inherited
+CSS, which was unnecessarily broad for these files. The extractor has been
+updated narrowly: version `laserprep-svg-path-v2.3-display-inline.1` accepts
+only a non-path inline style whose parsed declarations are exactly
+`display:inline`. This is the SVG initial display value and does not change
+the child paths' geometry. Any other non-path style remains rejected; no
+general CSS cascade or inherited paint-style support has been added.
+
+The seven files are now ready for a checksum-verified dry run using version
+2.3. Their geometry ledger rows remain pending until that dry run has been
+reviewed and explicitly applied. Version 2.2 rows and parser behavior are
+unchanged.
