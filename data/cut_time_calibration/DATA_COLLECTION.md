@@ -1,5 +1,11 @@
 # Data Collection Protocol
 
+## Active estimator scope
+
+The active calibration datasets in this directory are scoped to the 60W machine only. New production observations and controlled tests intended for estimator development must therefore be recorded for the 60W machine. Do not add 100W observations to the active CSV datasets.
+
+The mixed-machine source datasets that existed before this scope change are preserved unchanged in `archive/2026-12-18/`. They are historical records only and must not be used to train, validate, or calibrate the 60W estimator.
+
 ## Production jobs
 
 Whenever feasible, capture:
