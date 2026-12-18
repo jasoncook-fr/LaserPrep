@@ -491,8 +491,7 @@ def main():
         writer.writerows(cv_predictions)
 
     holdout_fields = cv_fields + [
-        "runtime_source", "measurement_method", "jct_condition_resolved",
-        "condition_completeness", "missing_condition_fields"
+        "runtime_source", "measurement_method", "jct_condition_resolved"
     ]
     with (args.output_dir / "holdout_predictions.csv").open(
         "w", newline="", encoding="utf-8"
