@@ -189,6 +189,25 @@ def load_central_dataset(production_path, geometry_path, geometry_version=None):
         optim = (job.get("optim_vectors") or "").strip().upper()
         material_family = (job.get("material_family") or "").strip()
         material_thickness = (job.get("material_thickness_mm") or "").strip()
+        # Older production rows store an explicit combined material label,
+        # e.g. "Carton gris 2mm", rather than normalized family/thickness
+        # columns. Recognize only these exact documented catalogue forms;
+        # never infer from filenames or free-text notes.
+        legacy_material = (job.get("material") or "").strip()
+        legacy_material_map = {
+            "Carton gris 2mm": ("Carton gris", "2"),
+            "Carton bois 1mm": ("Carton bois", "1"),
+            "Carton bois 2mm": ("Carton bois", "2"),
+            "Carton bois 3mm": ("Carton bois", "3"),
+            "CB-1.5": ("Carton bois", "1.5"),
+            "CB-1.5mm": ("Carton bois", "1.5"),
+            "CB-2mm": ("Carton bois", "2"),
+            "CB-3mm": ("Carton bois", "3"),
+        }
+        if legacy_material in legacy_material_map:
+            legacy_family, legacy_thickness = legacy_material_map[legacy_material]
+            material_family = material_family or legacy_family
+            material_thickness = material_thickness or legacy_thickness
         loaded_profile = (job.get("profile_filename") or "").strip()
         missing_conditions = []
         if not machine:
