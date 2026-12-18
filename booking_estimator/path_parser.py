@@ -50,7 +50,7 @@ def parse_path_data(data: str) -> list[dict[str, object]]:
             if substart is None:
                 raise ValueError("Close-path without subpath")
             if current != substart:
-                segments.append({"type":"line","start":current,"end":substart,"closed":True})
+                add_segment({"type":"line","start":current,"end":substart,"closed":True})
             current = substart
             cmd = None
             previous_curve_control = None
@@ -64,19 +64,19 @@ def parse_path_data(data: str) -> list[dict[str, object]]:
             if cmd in "Mm":
                 current = point; substart = point; subpath_index += 1; cmd = "l" if cmd == "m" else "L"
             else:
-                segments.append({"type":"line","start":current,"end":point})
+                add_segment({"type":"line","start":current,"end":point})
                 current = point; previous_segment_type="line"; previous_curve_control=None
         elif cmd in "Hh":
             if i >= len(tokens) or tokens[i] in COMMANDS: raise ValueError("H requires a value")
             x=float(tokens[i]); i+=1
             if cmd=="h": x+=current[0]
-            point=(x,current[1]); segments.append({"type":"line","start":current,"end":point}); current=point
+            point=(x,current[1]); add_segment({"type":"line","start":current,"end":point}); current=point
             previous_segment_type="line"; previous_curve_control=None
         elif cmd in "Vv":
             if i >= len(tokens) or tokens[i] in COMMANDS: raise ValueError("V requires a value")
             y=float(tokens[i]); i+=1
             if cmd=="v": y+=current[1]
-            point=(current[0],y); segments.append({"type":"line","start":current,"end":point}); current=point
+            point=(current[0],y); add_segment({"type":"line","start":current,"end":point}); current=point
             previous_segment_type="line"; previous_curve_control=None
         elif cmd in "Cc":
             vals=[]
@@ -85,7 +85,7 @@ def parse_path_data(data: str) -> list[dict[str, object]]:
                 if cmd=="c": x+=current[0]; y+=current[1]
                 vals.append((x,y))
             control1,control2,end=vals
-            segments.append({"type":"cubic","start":current,"control1":control1,"control2":control2,"end":end})
+            add_segment({"type":"cubic","start":current,"control1":control1,"control2":control2,"end":end})
             current=end; previous_curve_control=control2; previous_segment_type="cubic"
         elif cmd in "Ss":
             x,y=number_pair(i); i+=2
@@ -95,7 +95,7 @@ def parse_path_data(data: str) -> list[dict[str, object]]:
             x,y=number_pair(i); i+=2
             if cmd=="s": x+=current[0]; y+=current[1]
             end=(x,y)
-            segments.append({"type":"cubic","start":current,"control1":control1,"control2":control2,"end":end})
+            add_segment({"type":"cubic","start":current,"control1":control1,"control2":control2,"end":end})
             current=end; previous_curve_control=control2; previous_segment_type="cubic"
         elif cmd in "Qq":
             x,y=number_pair(i); i+=2
@@ -104,14 +104,14 @@ def parse_path_data(data: str) -> list[dict[str, object]]:
             x,y=number_pair(i); i+=2
             if cmd=="q": x+=current[0]; y+=current[1]
             end=(x,y)
-            segments.append({"type":"quadratic","start":current,"control":control,"end":end})
+            add_segment({"type":"quadratic","start":current,"control":control,"end":end})
             current=end; previous_curve_control=control; previous_segment_type="quadratic"
         elif cmd in "Tt":
             control=(2*current[0]-previous_curve_control[0],2*current[1]-previous_curve_control[1]) if previous_segment_type=="quadratic" and previous_curve_control is not None else current
             x,y=number_pair(i); i+=2
             if cmd=="t": x+=current[0]; y+=current[1]
             end=(x,y)
-            segments.append({"type":"quadratic","start":current,"control":control,"end":end})
+            add_segment({"type":"quadratic","start":current,"control":control,"end":end})
             current=end; previous_curve_control=control; previous_segment_type="quadratic"
         elif cmd in "Aa":
             if i + 6 >= len(tokens) or any(tokens[i+j] in COMMANDS for j in range(7)):
@@ -123,7 +123,7 @@ def parse_path_data(data: str) -> list[dict[str, object]]:
                 raise ValueError("Arc flags must be 0 or 1")
             if cmd=="a": x+=current[0]; y+=current[1]
             end=(x,y)
-            segments.append({"type":"arc","start":current,"rx":abs(rx),"ry":abs(ry),"rotation":rotation,"large_arc":int(large_arc),"sweep":int(sweep),"end":end})
+            add_segment({"type":"arc","start":current,"rx":abs(rx),"ry":abs(ry),"rotation":rotation,"large_arc":int(large_arc),"sweep":int(sweep),"end":end})
             current=end; previous_curve_control=None; previous_segment_type="arc"
         else:
             raise ValueError(f"Unsupported path command: {cmd}")
