@@ -1,0 +1,98 @@
+{
+  "dataset_status": "provisional_reimport_not_yet_promoted",
+  "source_workbook": "time-v2(1).xlsx",
+  "source_sha256": "d4e2d993a3acd466966630a8b4f4b45a97e86710b907facf6b28473ceb961115",
+  "supersedes_source_workbook": "time(1).xlsx",
+  "superseded_source_sha256": "f7a08b4e47f749616b0fac4646812af3c26574d0825b299743a20ec7b35b1c9d",
+  "source_comparison": {
+    "changed_cells": 4,
+    "changed_cells_detail": [
+      {
+        "sheet": "same distance",
+        "cell": "N18",
+        "old_value": null,
+        "new_formula": "=9*60+52",
+        "evaluated_duration_s": 592
+      },
+      {
+        "sheet": "same distance",
+        "cell": "N19",
+        "old_value": null,
+        "new_formula": "=9*60+24",
+        "evaluated_duration_s": 564
+      },
+      {
+        "sheet": "same distance",
+        "cell": "N20",
+        "old_value": null,
+        "new_formula": "=8*60+56",
+        "evaluated_duration_s": 536
+      },
+      {
+        "sheet": "same distance",
+        "cell": "T42",
+        "old_value": null,
+        "new_formula": "=30*60+55",
+        "evaluated_duration_s": 1855
+      }
+    ],
+    "other_cell_differences": 0
+  },
+  "timing_scope": "complete_machine_cycle",
+  "timing_includes": [
+    "laser_processing",
+    "head_travel",
+    "machine_movements",
+    "other_overhead"
+  ],
+  "mixed_dataset": {
+    "planned_condition_rows": 264,
+    "measured_observations": 195,
+    "missing_observations": 69,
+    "material_color_profile_rows": 192,
+    "machine_power_counts": {
+      "100W": {
+        "measured_observations": 97,
+        "missing_observations": 35,
+        "profile_rows": 96
+      },
+      "60W": {
+        "measured_observations": 98,
+        "missing_observations": 34,
+        "profile_rows": 96
+      }
+    }
+  },
+  "derived_60w_dataset": {
+    "measured_observations": 98,
+    "missing_observations": 34,
+    "profile_rows": 96
+  },
+  "normalization": {
+    "corrected_duration_cells": [
+      {
+        "sheet": "same distance",
+        "cell": "N4",
+        "source_value_s": 907,
+        "normalized_value_s": 1625,
+        "reason": "Previously user-confirmed correction; retained unchanged."
+      }
+    ],
+    "missing_duration_cells_remain_separate": true,
+    "filled_engraving_jct": "unspecified",
+    "profile_jct_headers": {
+      "100W": "ON",
+      "60W": "OFF"
+    },
+    "profile_speed_unit": "percent",
+    "bad_distance_series_quality_flag": "confounded_distance"
+  },
+  "notes": [
+    "Full re-import from latest workbook; separate 60W-only derivative filtered on machine_power_w == 60.",
+    "Blank or formula-error durations remain separate and are never converted to zero.",
+    "Same-distance tests are primary controlled geometry data; bad-distance tests remain flagged confounded_distance.",
+    "Filled engraving JcT is unspecified and remains blank.",
+    "These files are not merged into production runtime coefficients.",
+    "Existing top-level machine-cycle snapshots and manifest remain untouched pending reconciliation with local uncommitted edits."
+  ]
+}
